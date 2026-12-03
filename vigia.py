@@ -784,13 +784,17 @@ def aplicar_pedido(p: dict) -> str:
         fim = data_arg(datas[1]) if len(datas) > 1 else (A.d(ini) + timedelta(days=30)).isoformat()
         n = re.search(r"(\d+)\s*noite", r.get("volta") or "")
         nova = {"nome": f"{aeroportos.nome(o)} → {aeroportos.nome(d)}", "origem": o, "destino": d, "ida_entre": [ini, fim],
-                "noites": int(n.group(1)) if n else 0, "adultos": 1, "queda_minima": 5}
+                "noites": int(n.group(1)) if n else 0, "adultos": max(1, min(9, int(r.get("adultos") or 1))), "queda_minima": 5}
         if r.get("alvo"): nova["preco_alvo"] = int(r["alvo"])
         base, k = nova["nome"], 2
         while any(x["nome"] == nova["nome"] for x in cfg["rotas"]):  # mesma rota em outra data: nome próprio, histórico próprio
             nova["nome"] = f"{base} ({A.br(ini)})" if k == 2 else f"{base} ({A.br(ini)} #{k})"; k += 1
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get("dia") or "")):  # dia que a pessoa marcou no calendário do app
             nova["dia_preferido"], nova["flex"] = r["dia"], int(r.get("flex") or 0)
+        elif r.get("flex") == "mes":
+            nova["flex"] = "mes"
+        if r.get("so_direto"): nova["so_direto"] = True
+        if r.get("madrugada") is False: nova["madrugada"] = False
         cfg["rotas"].append(nova); salvar_rotas(); return "rota nova: " + nova["nome"]
     alvo = next((x for x in cfg["rotas"] if x["nome"] == rid), None)
     if not alvo:
@@ -806,6 +810,11 @@ def aplicar_pedido(p: dict) -> str:
             alvo["noites"] = int(n.group(1)) if n else 0
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get("dia") or "")):
             alvo["dia_preferido"], alvo["flex"] = r["dia"], int(r.get("flex") or 0)
+        elif r.get("flex") == "mes":
+            alvo.pop("dia_preferido", None); alvo["flex"] = "mes"
+        if "adultos" in r: alvo["adultos"] = max(1, min(9, int(r.get("adultos") or 1)))
+        if "so_direto" in r: alvo["so_direto"] = bool(r.get("so_direto"))
+        if "madrugada" in r: alvo["madrugada"] = r.get("madrugada") is not False
         salvar_rotas(); return f"editada: {rid}"
     if acao == "remover": cfg["rotas"].remove(alvo)
     elif acao == "pausar": alvo["ativa"] = False
@@ -881,6 +890,7 @@ def app_sincronizar():
                           "origem": r["origem"], "destino": r["destino"], "noites": int(r.get("noites") or 0),
                           "ida_ini": str(ida[0]), "ida_fim": str(ida[1]), "dia": ex[-1].get("dia") if ex else None,
                           "recorde": rec, "dia_preferido": r.get("dia_preferido"), "flex": r.get("flex"),
+                          "adultos": r.get("adultos", 1), "so_direto": bool(r.get("so_direto")), "madrugada": r.get("madrugada") is not False,
                           "voo": hist.get(r["nome"], {}).get("ultimo_voo"),
                           "normal": round(median([e["melhor"] for e in ex[-30:]])) if len(ex) >= 4 else None,
                           "inicio": ex[0]["melhor"] if ex else None,

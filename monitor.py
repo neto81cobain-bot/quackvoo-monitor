@@ -642,7 +642,8 @@ def main():
             # opinião do Google + voo de verdade (cia, horário) do melhor dia: 1 busca SerpAPI por aviso
             m = res["melhor"]
             voo = fontes.detalhes_voo(r["origem"], r["destino"], m["dia"], r.get("adultos", 1), SERP,
-                                      A.mais(m["dia"], res["noites"]) if res["noites"] else None)
+                                      A.mais(m["dia"], res["noites"]) if res["noites"] else None,
+                                      so_direto=bool(r.get("so_direto")), madrugada=r.get("madrugada") is not False)
             if voo:
                 res["voo"] = voo
                 if not res["noites"]:

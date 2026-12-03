@@ -162,7 +162,7 @@ def calendario_apify(origem: str, destino: str, inicio: str, fim: str, adultos: 
     return saida
 
 
-def detalhes_voo(origem: str, destino: str, data: str, adultos: int, chave: str, volta: str | None = None) -> dict | None:
+def detalhes_voo(origem: str, destino: str, data: str, adultos: int, chave: str, volta: str | None = None, so_direto: bool = False, madrugada: bool = True) -> dict | None:
     """Voo mais barato do dia, com horários e a opinião do Google sobre o preço (SerpAPI). Gasta 1 busca."""
     if not chave:
         return None
@@ -184,6 +184,10 @@ def detalhes_voo(origem: str, destino: str, data: str, adultos: int, chave: str,
         google["menor"] = pi["lowest_price"]
     voos = (d.get("best_flights") or []) + (d.get("other_flights") or [])
     voos = [v for v in voos if isinstance(v.get("price"), (int, float)) and v.get("flights")]
+    # preferências da rota (do app): só direto / sem madrugada. Se nada sobrar, fica com todos.
+    filtrados = [v for v in voos if (not so_direto or len(v["flights"]) == 1)
+                 and (madrugada or not (0 <= int((v["flights"][0]["departure_airport"].get("time") or "00:00 12")[-5:-3] or 12) < 5))]
+    voos = filtrados or voos
     if not voos:
         return {"google": google} if google else None
     v = min(voos, key=lambda x: x["price"])
