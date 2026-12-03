@@ -20,7 +20,9 @@ async function precos(env, q) {
   if (j.error) throw new Error(j.error);
   const todos = (j.shopping_results || []).filter((x) => x.extracted_price > 0).map((x) => ({
     titulo: x.title, loja: String(x.source || "").replace(/\.com(\.br)?$/i, ""), preco: x.extracted_price,
-    antes: x.extracted_old_price || null, url: x.product_link || x.link, frete: x.delivery || "", nota: x.rating || null }));
+    antes: x.extracted_old_price || null, url: x.product_link || x.link, frete: x.delivery || "", nota: x.rating || null,
+    usado: !!x.second_hand_condition || /enjoei|olx|usado|seminovo|recondicionado|vitrine/i.test(`${x.source} ${x.title} ${x.tag || ""}`) }))
+    .filter((x) => !x.usado || /usad|seminov/i.test(q));  // usado só se você pedir
   // relevância: o título precisa ter as palavras que você escreveu (sem isso aparece marca concorrente)
   const ps = semAcento(q).split(/\s+/).filter((w) => w.length > 1 && !VAZIAS.has(w));
   const bate = todos.filter((x) => { const t = semAcento(x.titulo); return ps.every((w) => t.includes(w)); });
@@ -87,7 +89,7 @@ async function texto(env, q, res) {
   const cs = await Promise.all(top.map((x) => cupons(env, x.loja).catch(() => [])));
   const linhas = [];
   top.forEach((x, i) => {
-    for (const c of cs[i]) {
+    for (const c of cs[i].slice(0, 2)) {
       linhas.push(`${esc(x.loja)} · <code>${esc(c.codigo)}</code> · ${esc(c.desconto)}` + (c.verificado ? ` ✅ <i>${esc(c.verificado.toLowerCase())}</i>` : "")
         + (c.regra ? `\n      └ ${esc(c.regra.slice(0, 70))}` : ""));
     }
