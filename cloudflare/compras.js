@@ -24,10 +24,15 @@ async function precos(env, q) {
     usado: !!x.second_hand_condition || /enjoei|olx|usado|seminovo|recondicionado|vitrine/i.test(`${x.source} ${x.title} ${x.tag || ""}`) }))
     .filter((x) => !x.usado || /usad|seminov/i.test(q));  // usado só se você pedir
   // relevância: o título precisa ter as palavras que você escreveu (sem isso aparece marca concorrente)
-  const ps = semAcento(q).split(/\s+/).filter((w) => w.length > 1 && !VAZIAS.has(w));
-  const bate = todos.filter((x) => { const t = semAcento(x.titulo); return ps.every((w) => t.includes(w)); });
-  const lista = (bate.length ? bate : todos).sort((a, b) => a.preco - b.preco);
-  return { lista, exato: bate.length > 0, total: todos.length };
+  const norm = (t) => " " + semAcento(t).replace(/(\d+)\s+(gb|tb|mb|l|ml|w|v|kg|g|pol|polegadas|")\b/g, "$1$2").replace(/[^a-z0-9]+/g, " ") + " ";
+  const ps = norm(q).trim().split(" ").filter((w) => w && !VAZIAS.has(w));
+  const nota = (x) => { const t = norm(x.titulo); return ps.filter((w) => t.includes(` ${w} `) || (w.length > 3 && t.includes(w))).length / (ps.length || 1); };
+  todos.forEach((x) => (x.nota_busca = nota(x)));
+  const max = Math.max(0, ...todos.map((x) => x.nota_busca));
+  const corte = max >= 1 ? 1 : Math.max(0.6, max);
+  const bate = todos.filter((x) => x.nota_busca >= corte);
+  const lista = bate.sort((a, b) => a.preco - b.preco);
+  return { lista, exato: max >= 1, total: todos.length };
 }
 
 // ---------------------------------------------------------------- cupons (Cuponomia: só os verificados/ativos da loja)
@@ -72,10 +77,10 @@ const linkCupons = (loja) => `https://www.cuponomia.com.br/desconto/${slugLoja(l
 // ---------------------------------------------------------------- mensagem (mesmo padrão do Xaropinho)
 async function texto(env, q, res) {
   const { lista, exato } = res;
-  if (!lista.length) return `🛍️ <b>${esc(q)}</b>\n<i>Não achei esse produto à venda. Tente com outras palavras (marca + modelo).</i>`;
+  if (!lista.length) return `🛍️ <b>${esc(q)}</b>\n<i>Não achei esse produto à venda no Google Shopping. Tente com outras palavras (marca + modelo).</i>`;
   const m = lista[0];
   const lojas = [...new Set(lista.map((x) => x.loja))];
-  const L = [`🛍️ <b>${esc(q)}</b>`, `<i>${lista.length} ofertas em ${lojas.length} lojas${exato ? "" : " · nenhuma com todas as palavras, mostrando parecidos"}</i>`, "",
+  const L = [`🛍️ <b>${esc(q)}</b>`, `<i>${lista.length} ofertas em ${lojas.length} lojas${exato ? "" : " · sem todas as palavras, mostrando os mais parecidos"}</i>`, "",
     `💚 <b>Menor: <a href="${m.url}">${rs(m.preco)}</a></b> · ${esc(m.loja)}` + (m.antes ? ` <s>${rs(m.antes)}</s>` : ""),
     `      └ ${esc(m.titulo.slice(0, 70))}`];
   const outras = [], vistas = new Set([m.loja]);
