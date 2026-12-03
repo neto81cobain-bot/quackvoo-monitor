@@ -280,6 +280,12 @@ export async function comprasFetch(req, env, ctx, url) {
   if (url.pathname === "/compras/previa") {  // prévia protegida (teste)
     if (url.searchParams.get("k") !== (await env.QV.get("sim_token"))) return txt("não", 403);
     const q = url.searchParams.get("q") || "air fryer mondial";
+    if (url.searchParams.has("cru")) {
+      const r = await precos(env, q), base = r.lista.find((x) => x.varias) || r.lista[0];
+      const p = new URLSearchParams({ engine: "google_immersive_product", page_token: base.token, gl: "br", hl: "pt-br", api_key: env.SERPAPI_KEY });
+      const j = await (await fetch(`https://serpapi.com/search.json?${p}`)).json();
+      return txt(JSON.stringify((j.product_results?.stores || []).slice(0, 4), null, 1));
+    }
     return txt((await texto(env, q, await precos(env, q), true)).replace(/<[^>]+>/g, ""));
   }
   return null;
