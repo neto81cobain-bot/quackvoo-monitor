@@ -1,3 +1,4 @@
+import { comprasFetch, comprasCron } from "./compras.js";
 // QuackVoo 🦆 — o bot do Telegram (Cloudflare Worker, grátis)
 // • Menu com botões: responde NA HORA (o Worker fala direto com o Telegram).
 // • Barco e lancha: busca Yjara + Navegam daqui mesmo, em segundos.
@@ -497,10 +498,12 @@ export default {
   // relógio confiável: a cada 15 min acorda o vigia (o agendamento do GitHub às vezes pula horários)
   async scheduled(evento, env, ctx) {
     if (env.GH_TOKEN) ctx.waitUntil(acordarVigia(env, {}));
+    ctx.waitUntil(comprasCron(env).catch((e) => console.log("compras:", e)));
   },
 
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith("/compras/")) { const r = await comprasFetch(req, env, ctx, url); if (r) return r; }
     if (!env.GH_TOKEN) return txt("Falta o segredo GH_TOKEN no Worker.", 500);
 
     if (req.method === "GET" && url.pathname === "/ligar") {
@@ -529,28 +532,6 @@ export default {
       const s = await buscarBarcos(env, x.o, x.d, ini, n);
       return url.searchParams.has("json") ? new Response(JSON.stringify(s, null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } })
                                           : txt(textoBarcos(x.o, x.d, ini, n, s, (await env.QV.get("cfg", "json")) || {}).replace(/<[^>]+>/g, ""));
-    }
-    if (req.method === "GET" && url.pathname === "/espiar2") {  // TEMP: testar fontes de compras
-      if (url.searchParams.get("k") !== (await env.QV.get("sim_token"))) return txt("não", 403);
-      const r = await fetch(url.searchParams.get("u"), { headers: { ...UA, Accept: "text/html" } });
-      const t = await r.text();
-      const re = new RegExp(url.searchParams.get("re") || "x", "gi");
-      return new Response(JSON.stringify({ st: r.status, len: t.length, m: (t.match(re) || []).slice(0, +(url.searchParams.get("n") || 40)) }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
-    }
-    if (req.method === "GET" && url.pathname === "/gf") {  // Google Voos por aqui (o Google bloqueia os servidores do GitHub)
-      const k = url.searchParams.get("k");
-      const ok = k ? k === (await env.QV.get("sim_token")) : await githubAssinou(jwtDe(req));
-      if (!ok) return txt("não", 403);
-      const alvo = url.searchParams.get("u") || "";
-      if (!alvo.startsWith("https://www.google.com/travel/flights")) return txt("url", 400);
-      const r = await fetch(alvo, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8", Cookie: "SOCS=CAESHAgBEhJnd3NfMjAyNTA3MjgtMF9SQzIaAmVuIAEaBgiA8NLEBg" } });
-      const h = await r.text();
-      const i = h.indexOf("key: 'ds:1'");
-      const cab = { "Content-Type": "text/html; charset=utf-8", "X-Final-URL": r.url, "X-Status": String(r.status), "X-Tamanho": String(h.length) };
-      if (i < 0) return new Response(h.slice(0, 2000), { status: 200, headers: { ...cab, "X-Sem-Ds1": "1" } });
-      const a = h.lastIndexOf("AF_initDataCallback(", i), b = h.indexOf("});", i);
-      return new Response(`<script>${h.slice(a, b + 3)}</script>`, { headers: cab });
     }
     if (req.method === "GET" && url.pathname === "/gh") {  // diagnóstico: lê a API do GitHub (só leitura, chave só no cofre)
       const k = await env.QV.get("sim_token");
