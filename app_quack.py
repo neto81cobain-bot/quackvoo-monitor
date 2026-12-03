@@ -40,6 +40,7 @@ def _req(path, data=None):
     elif _oidc():
         cab["authorization"] = "Bearer " + _oidc()
     else:
+        if os.getenv("GITHUB_ACTIONS"): print("quack app: sem token do GitHub (id-token) nem XARO_KEY")
         return None  # fora do GitHub Actions e sem chave: não manda
     req = urllib.request.Request(URL + path, data=json.dumps(data).encode() if data is not None else None,
                                  method="POST" if data is not None else "GET", headers=cab)

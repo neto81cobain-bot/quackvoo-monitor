@@ -816,7 +816,9 @@ def cod_aeroporto(txt: str) -> str:
 def app_sincronizar():
     if AV.get("app", True) is False or not app_quack.URL:
         return
-    for p in app_quack.pedidos():
+    fila = app_quack.pedidos()
+    if fila: print(f"app: {len(fila)} pedido(s) na fila")
+    for p in fila:
         try:
             feito = aplicar_pedido(p)
             print("app:", feito)
@@ -862,6 +864,10 @@ def comando_do_worker() -> bool:
     if d.get("cq"):  # toque em botão: tira o "carregando" do botão
         try: avisos.tg("answerCallbackQuery", {"callback_query_id": d["cq"], "text": "🐭 Feito!"})
         except Exception: pass
+    if d.get("app") and d.get("texto") == "/app":  # app Quack Viagem mandou um pedido: aplica na hora
+        print("comando (app): aplicar pedidos")
+        app_sincronizar()
+        return True
     if d.get("app") and d.get("texto") in ("/agora",):  # botão "Buscar agora" do app Quack Viagem
         print("comando (app):", d["texto"])
         cmd(d["texto"])

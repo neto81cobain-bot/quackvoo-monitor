@@ -511,6 +511,11 @@ export default {
       const r = await acordarVigia(env, { comando: JSON.stringify({ app: true, texto: "/agora" }) });
       return txt(r.ok ? "ok" : `github ${r.status}`, r.ok ? 200 : 502);
     }
+    if (req.method === "POST" && url.pathname === "/app/sync") {  // app Quack Viagem mandou um pedido de rota: aplica já
+      if (!env.APP_KEY || req.headers.get("x-app-key") !== env.APP_KEY) return txt("não", 403);
+      const r = await acordarVigia(env, { comando: JSON.stringify({ app: true, texto: "/app" }) });
+      return txt(r.ok ? "ok" : `github ${r.status}`, r.ok ? 200 : 502);
+    }
     if (req.method === "GET" && url.pathname === "/ligar") {
       const r = await acordarVigia(env, { webhook: `${url.origin}/telegram` });
       return r.ok ? txt("✅ Pedido enviado! Em ~1 minuto o bot te manda “Comandos rápidos ligados”.")
