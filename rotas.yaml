@@ -29,12 +29,14 @@ rotas:
   origem: MAO
   destino: VVI
   ida_entre:
-  - '2027-08-01'
-  - '2027-08-31'
+  - '2027-08-13'
+  - '2027-09-12'
   noites: 0
   adultos: 1
   queda_minima: 5
   preco_alvo: 1000
+  dia_preferido: '2027-08-28'
+  flex: 15
 barcos:
 - de: oriximina
   para: santarem
