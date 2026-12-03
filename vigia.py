@@ -833,8 +833,12 @@ def app_sincronizar():
             enviar(f"⚠️ Não consegui aplicar o pedido do app ({p.get('acao')} {(p.get('rota') or {}).get('de', '')}→{(p.get('rota') or {}).get('para', '')}): {e}", app="sistema")
     rotas_app = []
     for r in cfg["rotas"]:
-        ex = (hist.get(r["nome"], {}).get("execucoes") or [])
         ida = r.get("ida_entre") or ["", ""]
+        # só buscas cujo melhor dia cai no período atual da rota (rota recriada com o mesmo nome não herda preço antigo)
+        ex = [e for e in (hist.get(r["nome"], {}).get("execucoes") or [])
+              if not ida[0] or not e.get("dia") or str(ida[0]) <= str(e["dia"]) <= str(ida[1])]
+        rec = hist.get(r["nome"], {}).get("recorde")
+        if rec and ida[0] and not (str(ida[0]) <= str(rec.get("dia", "")) <= str(ida[1])): rec = None
         rotas_app.append({"id": r["nome"], "tipo": "voo", "de": aeroportos.nome(r["origem"]), "para": aeroportos.nome(r["destino"]),
                           "periodo": f"{A.br(str(ida[0]))} a {A.br(str(ida[1]))}" if ida[0] else "", "volta": bool(r.get("noites")),
                           "alvo": r.get("preco_alvo"), "ultimo": ex[-1]["melhor"] if ex else None, "ativa": r.get("ativa") is not False,
@@ -843,7 +847,7 @@ def app_sincronizar():
                           # pro detalhe da rota no app: códigos, datas, melhor dia, recorde e o calendário da última busca
                           "origem": r["origem"], "destino": r["destino"], "noites": int(r.get("noites") or 0),
                           "ida_ini": str(ida[0]), "ida_fim": str(ida[1]), "dia": ex[-1].get("dia") if ex else None,
-                          "recorde": hist.get(r["nome"], {}).get("recorde"),
+                          "recorde": rec,
                           "cal": dict(list((hist.get(r["nome"], {}).get("ultimo_cal") or {}).items())[:62])})
     for b in cfg.get("barcos") or []:
         rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
