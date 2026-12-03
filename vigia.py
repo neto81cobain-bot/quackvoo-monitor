@@ -818,7 +818,9 @@ def app_sincronizar():
         ida = r.get("ida_entre") or ["", ""]
         rotas_app.append({"id": r["nome"], "tipo": "voo", "de": aeroportos.nome(r["origem"]), "para": aeroportos.nome(r["destino"]),
                           "periodo": f"{A.br(str(ida[0]))} a {A.br(str(ida[1]))}" if ida[0] else "", "volta": bool(r.get("noites")),
-                          "alvo": r.get("preco_alvo"), "ultimo": ex[-1]["melhor"] if ex else None, "ativa": r.get("ativa") is not False})
+                          "alvo": r.get("preco_alvo"), "ultimo": ex[-1]["melhor"] if ex else None, "ativa": r.get("ativa") is not False,
+                          # histórico curto pro gráfico do app: menor preço de cada busca completa (últimas 30)
+                          "hist": [{"t": e.get("t"), "p": e.get("melhor")} for e in ex[-30:] if e.get("melhor")]})
     for b in cfg.get("barcos") or []:
         rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
                           "periodo": f"próximos {b.get('dias', 10)} dias", "ativa": b.get("ativo") is not False})
