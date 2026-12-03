@@ -28,6 +28,10 @@ async function precos(env, q) {
   const norm = (t) => " " + semAcento(t).replace(/(\d+)\s+(gb|tb|mb|l|ml|w|v|kg|g|pol|polegadas|")\b/g, "$1$2").replace(/[^a-z0-9]+/g, " ") + " ";
   const ps = norm(q).trim().split(" ").filter((w) => w && !VAZIAS.has(w));
   const nota = (x) => { const t = norm(x.titulo); return ps.filter((w) => t.includes(` ${w} `) || (w.length > 3 && t.includes(w))).length / (ps.length || 1); };
+  // acessório (cesto, capinha, película, peça…) só entra se você pediu acessório
+  const ACESS = /\b(cesto|cestos|capa|capas|capinha|pelicula|case|suporte|refil|filtro|tampa|cabo|carregador|adesivo|forma|formas|grelha|peca|pecas|reposicao|compativel|acessorio|acessorios|resistencia|bandeja|protetor|bateria|controle remoto)\b/;
+  const qn = norm(q);
+  for (let i = todos.length - 1; i >= 0; i--) { const m = norm(todos[i].titulo).match(ACESS); if (m && !qn.includes(` ${m[1]} `)) todos.splice(i, 1); }
   todos.forEach((x) => (x.nota_busca = nota(x)));
   const max = Math.max(0, ...todos.map((x) => x.nota_busca));
   const corte = max >= 1 ? 1 : Math.max(0.6, max);
