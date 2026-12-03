@@ -530,6 +530,19 @@ export default {
       return url.searchParams.has("json") ? new Response(JSON.stringify(s, null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } })
                                           : txt(textoBarcos(x.o, x.d, ini, n, s, (await env.QV.get("cfg", "json")) || {}).replace(/<[^>]+>/g, ""));
     }
+    if (req.method === "GET" && url.pathname === "/espiar2") {  // TEMP: testar fontes de compras
+      if (url.searchParams.get("k") !== (await env.QV.get("sim_token"))) return txt("não", 403);
+      const q = url.searchParams.get("q") || "air fryer mondial";
+      const out = {};
+      const pegar = async (nome, u, h = {}) => { try { const r = await fetch(u, { headers: { ...UA, ...h } }); const t = await r.text(); out[nome] = [r.status, t.length, t.slice(0, +url.searchParams.get("n") || 1500)]; } catch (e) { out[nome] = String(e); } };
+      await Promise.all([
+        pegar("shopping", `https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(q)}&gl=br&hl=pt-br&location=Brazil&api_key=${env.SERPAPI_KEY}`),
+        pegar("ml", `https://api.mercadolibre.com/sites/MLB/search?q=${encodeURIComponent(q)}&limit=3`),
+        pegar("pelando", `https://t.me/s/pelando`, { Accept: "text/html" }),
+        pegar("cupons", `https://t.me/s/cupomdedescontos`, { Accept: "text/html" }),
+      ]);
+      return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+    }
     if (req.method === "GET" && url.pathname === "/gf") {  // Google Voos por aqui (o Google bloqueia os servidores do GitHub)
       const k = url.searchParams.get("k");
       const ok = k ? k === (await env.QV.get("sim_token")) : await githubAssinou(jwtDe(req));
