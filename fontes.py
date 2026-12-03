@@ -192,6 +192,10 @@ def detalhes_voo(origem: str, destino: str, data: str, adultos: int, chave: str,
         "preco": v["price"], "cia": ", ".join(sorted({f.get("airline", "?") for f in v["flights"]})),
         "saida": ini["departure_airport"]["time"], "chegada": fim["arrival_airport"]["time"],
         "paradas": len(v["flights"]) - 1, "google": google, "booking_token": v.get("booking_token"), "url": d.get("search_metadata", {}).get("google_flights_url") or url_google(origem, destino, data),
+        # as 3 opções mais baratas, pro app mostrar companhia, horário e paradas de cada uma
+        "opcoes": [{"preco": o["price"], "cia": ", ".join(sorted({f.get("airline", "?") for f in o["flights"]})),
+                    "saida": o["flights"][0]["departure_airport"]["time"][-5:], "chegada": o["flights"][-1]["arrival_airport"]["time"][-5:],
+                    "paradas": len(o["flights"]) - 1, "duracao": o.get("total_duration")} for o in sorted(voos, key=lambda x: x["price"])[:3]],
     }
 
 

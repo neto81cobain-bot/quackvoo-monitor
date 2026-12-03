@@ -10,6 +10,10 @@ on:
         description: "Mandar o relatório mesmo sem queda"
         type: boolean
         default: true
+      rota:
+        description: "Buscar só esta rota (nome exato). Em branco = todas"
+        type: string
+        default: ""
 
 permissions:
   id-token: write   # prova pra Cloudflare que é este repositório (chave da SerpAPI)
@@ -47,6 +51,7 @@ jobs:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SO_ROTA: ${{ inputs.rota }}
         run: python monitor.py ${{ (github.event_name == 'workflow_dispatch' && inputs.forcar) && '--forcar' || '' }}
       - name: Salvar histórico
         run: |

@@ -130,6 +130,22 @@ def linha(x: dict, com_normal=True) -> str:
     return base + (f"\n<i>{' · '.join(extra)}</i>" if extra else "")
 
 
+def aviso_app(boas: list[dict]) -> dict:
+    """Promoção do radar no formato do app: uma oferta por linha, ordenadas pela maior queda."""
+    import app_quack
+    def queda(x): return (1 - x["preco"] / x["normal"]) if x.get("normal") else 0
+    lista = sorted(boas[:8], key=queda, reverse=True)
+    ofertas = [{"de": nome_aero(x["origem"]), "para": x["cidade"], "preco": x["preco"], "normal": x.get("normal"),
+                "dia": x["data"], "volta": x.get("volta"), "cia": x.get("cia"), "direto": x.get("paradas") == 0,
+                "link": fontes.url_google(x["origem"], x["dest"], x["data"], x.get("volta"))} for x in lista]
+    m = ofertas[0]
+    pct = round(queda(lista[0]) * 100)
+    return app_quack.aviso(f"{m['de']} → {m['para']}" + (f" e mais {len(ofertas) - 1}" if len(ofertas) > 1 else ""),
+                           f"{pct}% abaixo do normal" if pct else "Passagem boa saindo do Norte", tipo="promo",
+                           preco=m["preco"], antes=m["normal"], data=m["dia"], link=m["link"], ofertas=ofertas,
+                           id="radar|" + "|".join(f"{o['para']}{int(o['preco'])}" for o in ofertas[:3]))
+
+
 def texto_alerta(boas: list[dict]) -> tuple[str, list]:
     L = ["🌴 <b>Radar do Norte: passagem boa saindo daqui!</b>", ""]
     for x in boas[:5]:

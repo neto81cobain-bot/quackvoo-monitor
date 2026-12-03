@@ -23,6 +23,7 @@ import fontes
 import inteligencia as I
 import promos
 import radar
+from statistics import median
 import ofertas
 import barcos
 import aeroportos
@@ -645,9 +646,15 @@ def radar_norte():
         est["radar_rodada"] = est.get("radar_rodada", 0) + 1
         boas = radar.rodar(est, origens, iso(AGORA), est["radar_rodada"], SERP)
         print(f"radar: {len(est.get('radar', {}).get('ultimos', {}))} destinos conhecidos, {len(boas)} ofertas boas agora")
+        teto = float(AV.get("radar_preco_max", 5000))  # destino caro demais não é "passagem boa" pra quem mora aqui
+        boas = [x for x in boas if x["preco"] <= teto]
         if boas:
             texto, botoes = radar.texto_alerta(boas)
-            enviar(texto, botoes, forte=True, app="promo")
+            enviar(texto, botoes, forte=True)  # Telegram (se ligado)
+            try:  # no app: cada oferta separada, a melhor (maior queda) primeiro
+                print("app:", app_quack.enviar([radar.aviso_app(boas)]))
+            except Exception as e:
+                print("app falhou:", e)
     # resumo de domingo, depois das 10h
     agora_br = AGORA.astimezone(BRT)
     if agora_br.weekday() == 6 and agora_br.hour >= 10 and est.get("radar_resumo") != HOJE.isoformat():
@@ -820,6 +827,17 @@ def cod_aeroporto(txt: str) -> str:
     raise ValueError(f"não conheço o aeroporto “{txt}”")
 
 
+def pausar_vencidas():
+    """Rota cuja janela de ida já passou: pausa sozinha e avisa no app (100)."""
+    hoje = HOJE.isoformat()
+    for r in cfg["rotas"]:
+        fim = str((r.get("ida_entre") or ["", ""])[1] or "")
+        if r.get("ativa") is not False and fim and fim < hoje:
+            r["ativa"] = False
+            salvar_rotas()
+            enviar(f"⏸️ Pausei {r['nome']}: as datas de ida já passaram. Edite a rota no app se ainda quiser vigiar.", app="sistema")
+
+
 def app_sincronizar():
     if AV.get("app", True) is False or not app_quack.URL:
         return
@@ -832,7 +850,15 @@ def app_sincronizar():
             rr = p.get("rota") or {}
             nome_r = f"{rr.get('de', '')} → {rr.get('para', '')}"
             if p.get("acao") == "adicionar" and not feito.startswith("rota não"):
-                enviar(f"✅ Comecei a vigiar {feito.split(': ', 1)[-1]}. Na próxima busca já aparece o preço.", app="sistema")
+                nome_nova = feito.split(': ', 1)[-1]
+                ja = False
+                if rr.get("tipo", "voo") == "voo":
+                    try:  # busca só a rota nova agora, sem esperar as 10h/18h
+                        github("POST", "actions/workflows/quackvoo.yml/dispatches", json={"ref": "main", "inputs": {"forcar": "false", "rota": nome_nova}})
+                        ja = True
+                    except Exception as e:
+                        print("busca da rota nova falhou:", e)
+                enviar(f"✅ Comecei a vigiar {nome_nova}." + (" O primeiro preço chega em uns 5 minutos." if ja else " O preço aparece na próxima busca."), app="sistema")
             elif p.get("acao") == "editar" and not feito.startswith("rota não"):
                 enviar(f"✅ Rota {rr.get('id') or nome_r} atualizada.", app="sistema")
         except Exception as e:
@@ -855,6 +881,9 @@ def app_sincronizar():
                           "origem": r["origem"], "destino": r["destino"], "noites": int(r.get("noites") or 0),
                           "ida_ini": str(ida[0]), "ida_fim": str(ida[1]), "dia": ex[-1].get("dia") if ex else None,
                           "recorde": rec, "dia_preferido": r.get("dia_preferido"), "flex": r.get("flex"),
+                          "voo": hist.get(r["nome"], {}).get("ultimo_voo"),
+                          "normal": round(median([e["melhor"] for e in ex[-30:]])) if len(ex) >= 4 else None,
+                          "inicio": ex[0]["melhor"] if ex else None,
                           "cal": dict(list((hist.get(r["nome"], {}).get("ultimo_cal") or {}).items())[:62])})
     for b in cfg.get("barcos") or []:
         rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
@@ -898,7 +927,7 @@ def main():
         tarefas = [("webhook", atualizar_webhook), ("comandos", comandos), ("pausas", reativar_pausas), ("saúde", saude),
                    ("compras", vigiar_compras), ("promoções", vigiar_promos), ("checagem rápida", checagem_rapida),
                    ("radar do norte", radar_norte), ("ofertas oficiais", ofertas_oficiais), ("barcos", vigiar_barcos), ("comandos", comandos),
-                   ("app Quack Viagem", app_sincronizar)]
+                   ("rotas vencidas", pausar_vencidas), ("app Quack Viagem", app_sincronizar)]
     for nome, tarefa in tarefas + [("worker", registrar_worker), ("anúncio", anunciar_menu)]:
         try:
             tarefa()

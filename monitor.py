@@ -566,12 +566,25 @@ def enviar_app(avisar: list[tuple[dict, list[str]]]) -> None:
         hh = HIST_ATUAL.get(res["nome"], {})
         ex = hh.get("execucoes") or []
         antes = ex[-2]["melhor"] if len(ex) > 1 and ex[-2]["melhor"] > m["preco"] else None
-        texto = " · ".join([*mot[:2], *( [f"{voo['cia']} {voo['saida'][-5:]}"] if voo.get("cia") else []), *( [v["rotulo"]] if v.get("rotulo") else [])])
+        # frase principal em português de gente (o app mostra os selos à parte)
+        def limpa(x):
+            x = x.lstrip("🎯🏆📉🔥🔀 ").replace("desde a última olhada", "desde a última busca")
+            return "Primeiro preço que encontrei" if x.startswith("Primeira olhada") else x
+        mot_l = [limpa(x) for x in mot if not x.lstrip("🔥 ").startswith("Promoção forte")] or [limpa(mot[0])]
+        motivo, selos = mot_l[0], mot_l[1:3]
+        if v.get("nivel") in ("promo", "bom") and v.get("desconto"):
+            selos.append(f"{round(v['desconto'] * 100)}% abaixo do normal")
+        selos = list(dict.fromkeys(selos))
+        detalhe = " · ".join([*( [f"{voo['cia']} · sai {voo['saida'][-5:]}"] if voo.get("cia") else []),
+                              *( ["direto"] if voo.get("cia") and not voo.get("paradas") else [f"{voo['paradas']} parada{'s' if voo.get('paradas', 0) > 1 else ''}"] if voo.get("paradas") else [])])
         lista.append(app_quack.aviso(
-            f"✈️ {res['nome'].replace('->', '→')}: {A.reais(m['preco'])}", texto, tipo="voo", preco=m["preco"], antes=antes,
+            res['nome'].replace('->', '→'), detalhe or motivo, tipo="voo", preco=m["preco"], antes=antes,
             de=aeroportos.nome(r.get("origem", "")) if r else "", para=aeroportos.nome(r.get("destino", "")) if r else "",
             data=m["dia"], volta=A.mais(m["dia"], res["noites"]) if res.get("noites") else "", hora=(voo.get("saida") or "")[-5:],
-            empresa=voo.get("cia", ""), link=m.get("url", ""), id=f"{res['nome']}|{m['dia']}|{int(m['preco'])}"))
+            empresa=voo.get("cia", ""), link=m.get("url", ""), id=f"{res['nome']}|{m['dia']}|{int(m['preco'])}",
+            rota=res["nome"], motivo=motivo, selos=selos[:3], normal=round(v["tipico"]) if v.get("tipico") else None,
+            desconto=round(v["desconto"], 3) if v.get("desconto") else None, conselho=v.get("conselho") or None,
+            paradas=voo.get("paradas"), chegada=(voo.get("chegada") or "")[-5:] or None))
     if lista:
         print("app:", app_quack.enviar(lista))
 
@@ -596,7 +609,10 @@ def main():
 
     avisar, erros_meta = [], []
     economia = (VIG.get("apify") or {}).get("pct", 0) >= 0.95  # crédito quase no fim: não testa conexões
+    so_rota = os.getenv("SO_ROTA", "").strip()  # rota recém-criada pelo app: busca só ela, já
     for indice, r in enumerate(cfg["rotas"], 1):
+        if so_rota and r["nome"] != so_rota:
+            continue
         if r.get("pausada_ate") and str(r["pausada_ate"]) > hoje.isoformat():
             print(f"⏸️  {r['nome']}: pausada até {r['pausada_ate']}"); continue
         if r.get("ativa") is False:
@@ -643,6 +659,10 @@ def main():
             h["avisou_alvo"] = bool(alvo and p <= alvo)
             if not res.get("ponte"):
                 h["ultimo_cal"] = {k: v["preco"] for k, v in sorted(res["calendario"].items())}
+            if res.get("voo"):  # o voo de verdade (cia, horário, paradas) e as outras opções, pro detalhe no app
+                vv = res["voo"]
+                h["ultimo_voo"] = {"cia": vv.get("cia"), "saida": vv.get("saida"), "chegada": vv.get("chegada"), "paradas": vv.get("paradas"),
+                                   "preco": vv.get("preco"), "dia": res["melhor"]["dia"], "opcoes": vv.get("opcoes") or []}
             h["ultima_iso"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             if any(x.startswith("🔥") for x in motivos) or (res.get("veredito") or {}).get("nivel") == "promo":
                 h["promo_avisada"] = p

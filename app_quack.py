@@ -53,10 +53,12 @@ def _req(path, data=None):
 
 
 def aviso(titulo, texto="", *, tipo="voo", preco=None, antes=None, de="", para="", data="", volta="", hora="",
-          empresa="", link="", id=None):
-    """Monta um aviso no formato que o app entende. tipo: voo | barco | promo."""
+          empresa="", link="", id=None, **extra):
+    """Monta um aviso no formato que o app entende. tipo: voo | barco | promo | sistema.
+    extra (opcional, o app usa quando tem): rota, motivo, selos[], normal, desconto, conselho, paradas,
+    chegada, ofertas[{de, para, preco, normal, dia, cia, direto, link}]."""
     a = {"tipo": tipo, "titulo": titulo, "texto": texto, "preco": preco, "antes": antes, "de": de, "para": para,
-         "data": data, "volta": volta, "hora": hora, "empresa": empresa, "link": link}
+         "data": data, "volta": volta, "hora": hora, "empresa": empresa, "link": link, **extra}
     if id:
         a["id"] = id  # mesmo id = não repete o aviso
     return {k: v for k, v in a.items() if v not in (None, "")}
