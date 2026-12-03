@@ -46,7 +46,7 @@ async function lojasDoModelo(env, item) {
   const p = new URLSearchParams({ engine: "google_immersive_product", page_token: item.token, gl: "br", hl: "pt-br", api_key: env.SERPAPI_KEY });
   const j = await (await fetch(`https://serpapi.com/search.json?${p}`)).json().catch(() => ({}));
   const st = j.product_results?.stores || j.stores || [];
-  return st.map((x) => ({ loja: String(x.name || x.source || "").replace(/\.com(\.br)?$/i, ""), preco: x.extracted_price || x.extracted_total || 0,
+  return st.map((x) => ({ loja: String(x.name || x.source || "").replace(/\.com(\.br)?$/i, ""), titulo: x.title || "", preco: x.extracted_total || x.extracted_price || 0,  // total, não a parcela
     antes: x.extracted_original_price || null, url: x.link, frete: x.shipping || x.delivery || "",
     usado: /usado|seminovo|recondicionado/i.test(JSON.stringify(x.details_and_offers || x.tag || "")) }))
     .filter((x) => x.preco > 0 && x.url && !x.usado).sort((a, b) => a.preco - b.preco);
@@ -103,7 +103,7 @@ async function texto(env, q, res, completo = false) {
     if (st.length) {
       modelo = base.titulo;
       const outras = lista.filter((x) => !st.some((y) => semAcento(y.loja) === semAcento(x.loja)));
-      lista = [...st.map((x) => ({ ...x, titulo: base.titulo })), ...outras].sort((a, b) => a.preco - b.preco);
+      lista = [...st.map((x) => ({ ...x, titulo: x.titulo || base.titulo })), ...outras].sort((a, b) => a.preco - b.preco);
     }
   }
   if (!lista.length) return `🛍️ <b>${esc(q)}</b>\n<i>Não achei esse produto à venda no Google Shopping. Tente com outras palavras (marca + modelo).</i>`;
