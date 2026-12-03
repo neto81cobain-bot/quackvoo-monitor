@@ -532,22 +532,10 @@ export default {
     }
     if (req.method === "GET" && url.pathname === "/espiar2") {  // TEMP: testar fontes de compras
       if (url.searchParams.get("k") !== (await env.QV.get("sim_token"))) return txt("não", 403);
-      const q = url.searchParams.get("q") || "air fryer mondial";
-      const out = {};
-      const pegar = async (nome, u, h = {}) => { try { const r = await fetch(u, { headers: { ...UA, Accept: "text/html", ...h } }); const t = await r.text();
-        const tit = (t.match(/<title>([^<]*)/) || [])[1]; const cup = (t.match(/cupo[mn][^<]{0,80}/gi) || []).slice(0, 6);
-        out[nome] = [r.status, t.length, tit, cup]; } catch (e) { out[nome] = String(e); } };
-      await Promise.all([
-        pegar("cuponomia", "https://www.cuponomia.com.br/desconto/amazon"),
-        pegar("pelando_cupons", "https://www.pelando.com.br/cupons-de-descontos/amazon"),
-        pegar("tg_promobit", "https://t.me/s/promobit"),
-        pegar("tg_pelando", "https://t.me/s/pelandooficial"),
-        pegar("tg_cuponomia", "https://t.me/s/cuponomia"),
-        pegar("tg_gatry", "https://t.me/s/gatry"),
-        (async () => { const r = await fetch(`https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(q)}&gl=br&hl=pt-br&location=Brazil&api_key=${env.SERPAPI_KEY}`);
-          const j = await r.json(); out.shopping = (j.shopping_results || []).slice(0, 4).map((x) => { const { immersive_product_page_token, serpapi_immersive_product_api, thumbnail, serpapi_thumbnail, ...y } = x; return y; }); out.chaves = Object.keys(j); })(),
-      ]);
-      return new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+      const r = await fetch(url.searchParams.get("u"), { headers: { ...UA, Accept: "text/html" } });
+      const t = await r.text();
+      const re = new RegExp(url.searchParams.get("re") || "x", "gi");
+      return new Response(JSON.stringify({ st: r.status, len: t.length, m: (t.match(re) || []).slice(0, +(url.searchParams.get("n") || 40)) }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
     }
     if (req.method === "GET" && url.pathname === "/gf") {  // Google Voos por aqui (o Google bloqueia os servidores do GitHub)
       const k = url.searchParams.get("k");
