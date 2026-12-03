@@ -83,6 +83,8 @@ async function texto(env, q, res) {
   const L = [`🛍️ <b>${esc(q)}</b>`, `<i>${lista.length} ofertas em ${lojas.length} lojas${exato ? "" : " · sem todas as palavras, mostrando os mais parecidos"}</i>`, "",
     `💚 <b>Menor: <a href="${m.url}">${rs(m.preco)}</a></b> · ${esc(m.loja)}` + (m.antes ? ` <s>${rs(m.antes)}</s>` : ""),
     `      └ ${esc(m.titulo.slice(0, 70))}`];
+  const precosOrd = lista.map((x) => x.preco).sort((a, b) => a - b), mediana = precosOrd[Math.floor(precosOrd.length / 2)];
+  if (lista.length >= 4 && m.preco < mediana * 0.55) L.push(`⚠️ <i>Bem abaixo das outras lojas (metade de ${rs(mediana)}): confira se a loja é confiável antes de pagar.</i>`);
   const outras = [], vistas = new Set([m.loja]);
   for (const x of lista.slice(1)) { if (vistas.has(x.loja)) continue; vistas.add(x.loja); outras.push(x); if (outras.length >= 5) break; }
   if (outras.length) {
