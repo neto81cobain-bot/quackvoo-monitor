@@ -98,7 +98,12 @@ def analisar(r: dict, testar_conexoes: bool) -> dict:
     n = int(r.get("noites") or 0)
     res = {"nome": r["nome"], "origem": o, "destino": dst, "noites": n, "adultos": ad, "erros": []}
 
-    direto = cal(o, dst, ini, fim, ad, n or None)
+    try:
+        direto = cal(o, dst, ini, fim, ad, n or None)
+    except fontes.ErroFonte:
+        if not fontes.SEM_CREDITO:
+            raise
+        direto = {}  # Apify sem crédito e o Fli bloqueado: vai pela ponte
     if not direto and fontes.SEM_CREDITO and SERP and not DEMO:
         direto = ponte_serp(r, o, dst, ini, fim, ad, n)
         res["ponte"] = bool(direto)
