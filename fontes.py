@@ -125,7 +125,11 @@ def calendario_apify(origem: str, destino: str, inicio: str, fim: str, adultos: 
             if tentativa == 2:
                 raise ErroFonte(f"Apify fora do ar: {e}")
             time.sleep(10); continue
-        if r.status_code in (401, 403):
+        if r.status_code in (401, 402, 403):
+            corpo = r.text[:300]
+            print(f"Apify respondeu {r.status_code}: {corpo}")
+            if re.search(r"usage|limit|credit|exceed|plan", corpo, re.I) or r.status_code == 402:
+                raise ErroFonte("Acabou o crédito grátis do mês na Apify.")
             raise ErroFonte("Token da Apify recusado (confira o segredo APIFY_TOKEN).")
         if r.status_code == 402:
             raise ErroFonte("Acabaram os créditos grátis da Apify neste mês.")
