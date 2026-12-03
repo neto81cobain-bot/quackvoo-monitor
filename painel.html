@@ -506,6 +506,7 @@ function montarYaml(){
     if (r.conexoes.length){ o.conexoes = r.conexoes; o.conexao_dias = r.conexao_dias; }
     if (r.ativa===false) o.ativa = false;
     if (r.pausada_ate) o.pausada_ate = String(r.pausada_ate);
+    if (r.buscas_por_dia) o.buscas_por_dia = r.buscas_por_dia;
     return o;
   });
   const saida = { avisos:av, rotas };

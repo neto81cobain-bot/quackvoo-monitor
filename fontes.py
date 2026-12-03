@@ -96,6 +96,7 @@ def calendario(origem: str, destino: str, inicio: str, fim: str, adultos: int, n
 
 
 FONTE_USADA: set = set()
+SEM_CREDITO = ""  # mensagem quando a cota grátis da Apify acabou (aí o monitor usa a ponte da SerpAPI)
 DIAS_APIFY = 0  # dias de calendário cobrados pela Apify nesta execução
 ULTIMA_COBERTURA: float | None = None  # fração de dias que o Fli achou na última perna
 
@@ -136,7 +137,9 @@ def calendario_apify(origem: str, destino: str, inicio: str, fim: str, adultos: 
                     volta = f" Volta em {ciclo['endAt'][8:10]}/{ciclo['endAt'][5:7]}."
                 except Exception as e:
                     print("ciclo da Apify:", e)
-                raise ErroFonte("Acabou o crédito grátis do mês na Apify." + volta)
+                global SEM_CREDITO
+                SEM_CREDITO = "Acabou o crédito grátis do mês na Apify." + volta
+                raise ErroFonte(SEM_CREDITO)
             raise ErroFonte("Token da Apify recusado (confira o segredo APIFY_TOKEN).")
         if r.status_code == 402:
             raise ErroFonte("Acabaram os créditos grátis da Apify neste mês.")

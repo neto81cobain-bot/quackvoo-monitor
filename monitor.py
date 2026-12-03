@@ -69,6 +69,28 @@ def cal(o, d, ini, fim, adultos, noites=None, perna=False):
     return r
 
 
+def ponte_serp(r, o, dst, ini, fim, ad, n):
+    """Sem crédito na Apify (e o Google bloqueando o Fli): confere só os dias que estavam mais baratos, pela SerpAPI.
+    Gasta 1 busca por dia conferido (a cota é dividida com o app), então é pouco: os 3 melhores dias."""
+    resta = fontes.serp_restante(SERP)
+    if resta is not None and resta < 40:
+        print(f"Ponte SerpAPI: só {resta} buscas sobrando, não gasto"); return {}
+    ult = (HIST_ATUAL.get(r["nome"]) or {}).get("ultimo_cal") or {}
+    amanha = (hoje + timedelta(days=1)).isoformat()
+    dias = [k for k, _ in sorted(ult.items(), key=lambda kv: kv[1]) if amanha <= k and ini <= k <= fim][:3]
+    if not dias:  # sem histórico: 3 datas espalhadas na janela
+        a, b = max(A.d(ini), hoje + timedelta(days=1)), A.d(fim)
+        dias = sorted({(a + (b - a) * f).isoformat() for f in (0.1, 0.5, 0.9)}) if a <= b else []
+    out = {}
+    for k in dias:
+        volta = A.mais(k, n) if n else None
+        v = fontes.detalhes_voo(o, dst, k, ad, SERP, volta)
+        if v and v.get("preco"):
+            out[k] = {"preco": round(v["preco"]), "url": v.get("url") or fontes.url_google(o, dst, k, volta)}
+    print(f"Ponte SerpAPI {o}→{dst}: {len(out)}/{len(dias)} dias conferidos")
+    return out
+
+
 # ---------------------------------------------------------------- análise de uma rota
 def analisar(r: dict, testar_conexoes: bool) -> dict:
     o, dst, ad = r["origem"], r["destino"], r.get("adultos", 1)
@@ -77,6 +99,9 @@ def analisar(r: dict, testar_conexoes: bool) -> dict:
     res = {"nome": r["nome"], "origem": o, "destino": dst, "noites": n, "adultos": ad, "erros": []}
 
     direto = cal(o, dst, ini, fim, ad, n or None)
+    if not direto and fontes.SEM_CREDITO and SERP and not DEMO:
+        direto = ponte_serp(r, o, dst, ini, fim, ad, n)
+        res["ponte"] = bool(direto)
     res["calendario"] = direto
     if not direto:
         res["erros"].append("O Google não mostrou preços pra essa rota/janela.")
@@ -84,7 +109,7 @@ def analisar(r: dict, testar_conexoes: bool) -> dict:
     dia, info = A.melhor_dia(direto)
     res.update(melhor={"dia": dia, **info}, periodo=A.melhor_periodo(direto), semana=A.por_dia_semana(direto), meses=A.por_mes(direto))
 
-    if testar_conexoes and r.get("conexoes"):
+    if testar_conexoes and r.get("conexoes") and not res.get("ponte"):
         dias_con = tuple(r.get("conexao_dias", [0, 1]))
         fim1 = A.mais(fim, max(dias_con))
         sugestoes = []
@@ -403,6 +428,8 @@ def mensagem_bonita(r: dict, motivos: list[str], links_cal: bool = True) -> tupl
     hh = HIST_ATUAL.get(r["nome"], {})
     L = [f"✈️ <b>{nome}</b>",
          f"<i>{tipo} · {r['adultos']} adulto{'s' if r['adultos'] > 1 else ''} · {A.d(dias[0]).strftime('%d/%m')} a {A.d(dias[-1]).strftime('%d/%m')}</i>", ""]
+    if r.get("ponte"):
+        L += [f"⚠️ <i>Modo econômico: {_h(fontes.SEM_CREDITO)} Até lá confiro só os {len(cal)} dias que estavam mais baratos.</i>", ""]
     # padrão visual (igual ao do barco): título · subtítulo · por que avisei · 💚 melhor · blocos curtos "dia · preço"
     mot = [_h(x) for x in motivos if x not in ("Execução manual", "Relatório da busca (sem queda desde a última)")]
     if mot:
@@ -540,6 +567,8 @@ def main():
         if r.get("ativa") is False:
             print(f"⏸️  {r['nome']}: pausada no painel"); continue
         h = hist.setdefault(r["nome"], {"execucoes": []})
+        if int(r.get("buscas_por_dia") or 2) == 1 and not (FORCAR or TESTE) and str(h.get("ultima_iso", ""))[:10] == datetime.now(timezone.utc).date().isoformat():
+            print(f"⏭️  {r['nome']}: 1 busca por dia, já buscou hoje"); continue
         # se a rota mudou (origem, destino, ida/volta, adultos), o histórico antigo não vale mais
         assinatura = f"{r['origem']}>{r['destino']}|n{int(r.get('noites') or 0)}|a{r.get('adultos', 1)}"
         if h.get("assinatura") != assinatura:
@@ -577,7 +606,8 @@ def main():
                 h["recorde"] = {"preco": p, "dia": res["melhor"]["dia"], "visto": hoje.isoformat()}
             alvo = r.get("preco_alvo")
             h["avisou_alvo"] = bool(alvo and p <= alvo)
-            h["ultimo_cal"] = {k: v["preco"] for k, v in sorted(res["calendario"].items())}
+            if not res.get("ponte"):
+                h["ultimo_cal"] = {k: v["preco"] for k, v in sorted(res["calendario"].items())}
             h["ultima_iso"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             if any(x.startswith("🔥") for x in motivos) or (res.get("veredito") or {}).get("nivel") == "promo":
                 h["promo_avisada"] = p

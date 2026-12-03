@@ -38,6 +38,7 @@ rotas:
   - nome: Santarém → Montreal
     origem: STM
     destino: YUL
+    buscas_por_dia: 1
     ida_entre:
       - '2027-06-01'
       - '2027-06-30'

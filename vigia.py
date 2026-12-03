@@ -143,10 +143,12 @@ def checagem_rapida():
     intervalo = float(AV.get("rapida_horas", 2)) * 60 - 10
     if not TUDO and minutos_desde("rapida_t") < intervalo:
         return
-    uso = est.get("apify")
-    fonte = "fli" if uso and uso.get("pct", 0) >= 0.85 else "auto"  # crédito no fim: só a fonte grátis
+    # só a fonte grátis: cada rodada na Apify tem custo mínimo, e checar de 2 em 2 h esgotava a cota do mês
+    fonte = "apify" if AV.get("rapida_apify") is True else "fli"
     est["rapida_t"] = iso(AGORA)
     for _, r in ativas():
+        if int(r.get("buscas_por_dia") or 2) == 1:
+            continue
         h = hist.get(r["nome"], {})
         cal = cal_atual(r)
         if not cal:
