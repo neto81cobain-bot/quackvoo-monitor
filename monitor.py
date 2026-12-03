@@ -20,6 +20,8 @@ import analise as A
 import avisos
 import fontes
 import inteligencia as I
+import aeroportos
+import app_quack
 
 AQUI = Path(__file__).parent
 HIST = AQUI / "dados" / "historico.json"
@@ -548,11 +550,39 @@ def enviar_telegram(avisar: list[tuple[dict, list[str]]]) -> None:
             print(avisos.telegram(montar_telegram([(res, motivos)])))
 
 
+def enviar_app(avisar: list[tuple[dict, list[str]]]) -> None:
+    """Os mesmos avisos, em formato curto, pro app Quack Viagem (aba Xaropinho)."""
+    lista = []
+    for res, motivos in avisar:
+        if "melhor" not in res:
+            continue
+        m = res["melhor"]
+        mot = [x for x in motivos if x not in ("Execução manual", "Relatório da busca (sem queda desde a última)")]
+        if not mot:
+            continue  # relatório sem novidade: no app só vai o que é aviso
+        r = next((x for x in CFG_ROTAS if x["nome"] == res["nome"]), {})
+        voo = res.get("voo") or {}
+        v = res.get("veredito") or {}
+        hh = HIST_ATUAL.get(res["nome"], {})
+        ex = hh.get("execucoes") or []
+        antes = ex[-2]["melhor"] if len(ex) > 1 and ex[-2]["melhor"] > m["preco"] else None
+        texto = " · ".join([*mot[:2], *( [f"{voo['cia']} {voo['saida'][-5:]}"] if voo.get("cia") else []), *( [v["rotulo"]] if v.get("rotulo") else [])])
+        lista.append(app_quack.aviso(
+            f"✈️ {res['nome'].replace('->', '→')}: {A.reais(m['preco'])}", texto, tipo="voo", preco=m["preco"], antes=antes,
+            de=aeroportos.nome(r.get("origem", "")) if r else "", para=aeroportos.nome(r.get("destino", "")) if r else "",
+            data=m["dia"], volta=A.mais(m["dia"], res["noites"]) if res.get("noites") else "", hora=(voo.get("saida") or "")[-5:],
+            empresa=voo.get("cia", ""), link=m.get("url", ""), id=f"{res['nome']}|{m['dia']}|{int(m['preco'])}"))
+    if lista:
+        print("app:", app_quack.enviar(lista))
+
+
 # ---------------------------------------------------------------- principal
 def main():
     global CFG_AV
     cfg = yaml.safe_load((AQUI / "rotas.yaml").read_text(encoding="utf-8"))
     CFG_AV = cfg.get("avisos", {})
+    global CFG_ROTAS
+    CFG_ROTAS = cfg.get("rotas", [])
     if not DEMO and not APIFY:
         sys.exit("Falta o segredo APIFY_TOKEN (veja o LEIA-ME).")
     global VIG, HIST_ATUAL
@@ -647,12 +677,16 @@ def main():
     if CFG_AV.get("email", True):
         try: print(avisos.email(assunto, html, texto))
         except Exception as e: print("e-mail falhou:", e)
+    if CFG_AV.get("app", True) is not False:
+        try: enviar_app(avisar)
+        except Exception as e: print("app falhou:", e)
     if CFG_AV.get("telegram", CFG_AV.get("whatsapp", True)):
         try: enviar_telegram(avisar)
         except Exception as e: print("telegram falhou:", e)
 
 
 CFG_AV: dict = {}
+CFG_ROTAS: list = []
 VIG: dict = {}
 HIST_ATUAL: dict = {}
 if __name__ == "__main__":

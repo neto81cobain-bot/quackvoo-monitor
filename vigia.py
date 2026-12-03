@@ -25,6 +25,8 @@ import promos
 import radar
 import ofertas
 import barcos
+import aeroportos
+import app_quack
 
 AQUI = Path(__file__).parent
 HIST, VIGIA, ROTAS = AQUI / "dados" / "historico.json", AQUI / "dados" / "vigia.json", AQUI / "rotas.yaml"
@@ -59,8 +61,17 @@ def minutos_desde(chave: str) -> float:
 def hora_br(s: str) -> str: return de_iso(s).astimezone(BRT).strftime("%d/%m %H:%M")
 
 
-def enviar(texto, botoes=None, forte=False):
-    """Som só quando importa; de madrugada só promoção forte toca."""
+def enviar(texto, botoes=None, forte=False, app=None):
+    """Som só quando importa; de madrugada só promoção forte toca.
+    app="voo"|"barco"|"promo"|"sistema": é um aviso (não resposta de comando) e vai também pro app Quack Viagem."""
+    if app and AV.get("app", True) is not False:
+        try:
+            r = app_quack.enviar([app_quack.html_para_aviso(texto, botoes, app)])
+            if r: print("app:", r)
+        except Exception as e:
+            print("app falhou:", e)
+    if app and AV.get("telegram") is False:
+        return  # Telegram desligado: os avisos ficam só no app
     urgente = texto.startswith("🛟") or "🔥" in texto
     silencioso = not forte or (avisos.hora_silenciosa() and not urgente)
     try:
@@ -192,7 +203,7 @@ def checagem_rapida():
             texto += "\n\nOutros dias agora: " + " · ".join(f"{A.d(k).strftime('%d/%m')} {A.reais(x['preco'])}" for k, x in outros)
         botoes = [[(f"🔎 Abrir {A.br(dia)} no Google Voos", info.get("url") or link_dia(r, dia))],
                   [(f"🔁 {t}", u) for t, u in I.links_comparar(r["origem"], r["destino"], dia, int(r.get("noites") or 0), r.get("adultos", 1))]]
-        enviar(texto, botoes, forte=I.forte(motivos, v))
+        enviar(texto, botoes, forte=I.forte(motivos, v), app="voo")
 
 
 # ---------------------------------------------------------------- 2. promoções dos blogs
@@ -232,7 +243,7 @@ def vigiar_promos():
         texto = (f"{tipo} · <i>{p['fonte']}</i>{' ⭐' if p['estrela'] else ''}\n<b>{titulo}</b>\n"
                  + (f"💰 {p['preco']}\n" if p.get("preco") else "")
                  + f"<i>{' · '.join(p['rotas'])}</i>\n<i>Promoção postada costuma durar poucas horas: confira as datas lá.</i>")
-        enviar(texto, [[("Abrir a postagem", p["link"])]], forte=p["estrela"])
+        enviar(texto, [[("Abrir a postagem", p["link"])]], forte=p["estrela"], app="promo")
     est["promos_recentes"] = recentes[:20]
 
 
@@ -247,7 +258,7 @@ def vigiar_compras():
         if AGORA >= de_iso(c["ate"]):
             enviar(f"⏱️ Acabou o prazo de 24 h da compra de <b>{c['rota']}</b> ({A.br(c['dia'])}, {A.reais(c['preco'])}). "
                    f"{'Não achei preço menor: você comprou bem! 👏' if not c.get('menor_avisado') else 'Espero que tenha aproveitado a queda.'}\n"
-                   f"Se não precisa mais vigiar essa rota: /pausar {cfg['rotas'].index(r) + 1}")
+                   f"Se não precisa mais vigiar essa rota: /pausar {cfg['rotas'].index(r) + 1}", app="sistema")
             continue
         restantes.append(c)
         if not TUDO and c.get("checado") and (AGORA - de_iso(c["checado"])).total_seconds() < 55 * 60:
@@ -269,7 +280,7 @@ def vigiar_compras():
                      + ("Pela regra da ANAC, dá pra desistir <b>sem custo</b> até " + hora_br(c["ate"]) + " (compra feita com 7+ dias de antecedência). "
                         "Compre a nova primeiro, depois cancele a antiga no site da cia." if pode else
                         "⚠️ A compra foi a menos de 7 dias do voo: a desistência grátis da ANAC não vale. Veja a regra de reembolso da tarifa."))
-            enviar(texto, [[("🔎 Ver no Google Voos", cal[c["dia"]]["url"])]], forte=True)
+            enviar(texto, [[("🔎 Ver no Google Voos", cal[c["dia"]]["url"])]], forte=True, app="voo")
     est["compras"] = restantes
 
 
@@ -300,12 +311,12 @@ def saude():
     # b. parado há muito tempo
     if ult_dt and AGORA - ult_dt > timedelta(hours=30) and est.get("aviso_parado") != ultima:
         est["aviso_parado"] = ultima
-        enviar(f"🩺 O monitor não completa uma busca desde {hora_br(ultima)}. Veja a aba Actions do repositório (algum erro de token?).", forte=True)
+        enviar(f"🩺 O monitor não completa uma busca desde {hora_br(ultima)}. Veja a aba Actions do repositório (algum erro de token?).", forte=True, app="sistema")
     # c. erros da última busca (token recusado, crédito acabou…)
     erros = hist.get("_meta", {}).get("erros") or []
     if erros and est.get("aviso_erros") != erros:
         est["aviso_erros"] = erros
-        enviar("⚠️ A última busca teve problema:\n• " + "\n• ".join(erros[:5]), forte=True)
+        enviar("⚠️ A última busca teve problema:\n• " + "\n• ".join(erros[:5]), forte=True, app="sistema")
     # d. créditos (a cada 6 h)
     if TUDO or minutos_desde("creditos_t") > 360:
         est["creditos_t"] = iso(AGORA)
@@ -318,13 +329,13 @@ def saude():
                 est["aviso_apify"] = chave
                 enviar(f"💳 Apify: já usou US$ {uso['usado']:.2f} de US$ {uso['limite']:.2f} grátis deste mês ({uso['pct']:.0%}). "
                        + ("A checagem rápida passa a usar só a fonte grátis (Fli) até o mês virar; em rotas que o Fli não cobre, ela fica parada." if uso["pct"] >= 0.85
-                          else "Se passar de 85%, a checagem rápida troca sozinha pra fonte grátis (Fli)."), forte=True)
+                          else "Se passar de 85%, a checagem rápida troca sozinha pra fonte grátis (Fli)."), forte=True, app="sistema")
         sr = fontes.serp_restante(SERP)
         if sr is not None:
             est["serp_restante"] = sr
             if sr < 15 and est.get("aviso_serp") != f"{HOJE:%Y-%m}":
                 est["aviso_serp"] = f"{HOJE:%Y-%m}"
-                enviar(f"💳 SerpAPI: restam só {sr} buscas neste mês. Os horários dos voos e a opinião do Google podem faltar nos avisos.")
+                enviar(f"💳 SerpAPI: restam só {sr} buscas neste mês. Os horários dos voos e a opinião do Google podem faltar nos avisos.", app="sistema")
 
 
 # ---------------------------------------------------------------- 5. comandos do Telegram
@@ -636,7 +647,7 @@ def radar_norte():
         print(f"radar: {len(est.get('radar', {}).get('ultimos', {}))} destinos conhecidos, {len(boas)} ofertas boas agora")
         if boas:
             texto, botoes = radar.texto_alerta(boas)
-            enviar(texto, botoes, forte=True)
+            enviar(texto, botoes, forte=True, app="promo")
     # resumo de domingo, depois das 10h
     agora_br = AGORA.astimezone(BRT)
     if agora_br.weekday() == 6 and agora_br.hour >= 10 and est.get("radar_resumo") != HOJE.isoformat():
@@ -662,7 +673,7 @@ def ofertas_oficiais():
     if boas:
         L = ["✈️ <b>Oferta da própria companhia</b>", ""] + [f"🔥 {ofertas.linha(o, fontes.url_google)}" for o in boas[:6]]
         L += ["", "<i>Preço anunciado pela cia, com taxas. Toque no preço pra abrir a página de ofertas.</i>"]
-        enviar("\n".join(L), [[(f"Ver ofertas da {boas[0]['cia']}", boas[0]["pagina"])]], forte=True)
+        enviar("\n".join(L), [[(f"Ver ofertas da {boas[0]['cia']}", boas[0]["pagina"])]], forte=True, app="promo")
 
 
 CIDADES_RIO = ["oriximina", "santarem", "terra-santa", "trombetas", "obidos", "juruti", "parintins", "manaus", "belem", "faro",
@@ -697,6 +708,7 @@ def vigiar_barcos():
         return
     est["barcos_t"] = iso(AGORA)
     mem = est.setdefault("barcos", {})
+    pro_app = []
     for b in lista:
         if b.get("ativo") is False:
             continue
@@ -705,6 +717,11 @@ def vigiar_barcos():
             saidas = barcos.proximos(b["de"], b["para"], int(b.get("dias", 10)))
         except barcos.ErroBarco as e:
             print("barcos:", k, e); continue
+        for dia, vs in saidas.items():
+            for v in vs[:6]:
+                pro_app.append({"de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]), "data": dia, "hora": (v.get("horario") or "")[-5:],
+                                "preco": v.get("preco"), "empresa": v.get("empresa") or v.get("fonte") or "", "embarcacao": barcos.nome_barco(v.get("embarcacao") or ""),
+                                "duracao": v.get("duracao") or "", "link": v.get("url") or ""})
         m = mem.setdefault(k, {"vistos": {}})
         primeira = not m.get("iniciado")
         novas, caiu = [], []
@@ -729,7 +746,84 @@ def vigiar_barcos():
                 L.append(f"📉 <b>{barcos.SEMANA[A.d(dia).weekday()]} {A.d(dia):%d/%m} {v['horario'][-5:]}</b> · <a href=\"{v['url']}\">{barcos._rs(v['preco'])}</a> <s>{barcos._rs(antes)}</s>")
                 L.append(f"      └ {barcos.nome_barco(v['embarcacao'])}")
             L += ["", "<i>Toque no preço pra comprar</i>"]
-            enviar("\n".join(L), [[("🔎 Ver todas as saídas", f"b|{b['de']}|{b['para']}|0"), ("🏠 Menu", "m")]], forte=bool(caiu) or len(novas) <= 3)
+            enviar("\n".join(L), [[("🔎 Ver todas as saídas", f"b|{b['de']}|{b['para']}|0"), ("🏠 Menu", "m")]], forte=bool(caiu) or len(novas) <= 3, app="barco")
+
+
+    if AV.get("app", True) is not False and app_quack.mudou(est, "app_barcos_h", pro_app):
+        app_quack.enviar(barcos=pro_app[:80])
+
+
+# ---------------------------------------------------------------- 5. app Quack Viagem
+def aplicar_pedido(p: dict) -> str:
+    """Mudança de rota pedida pelo app: adicionar, pausar, retomar ou remover (voo ou barco)."""
+    acao, r = p.get("acao"), p.get("rota") or {}
+    rid = str(r.get("id") or "")
+    if rid.startswith("barco:"):
+        de, para = rid[6:].split(">", 1)
+        lista = cfg.setdefault("barcos", [])
+        alvo = [b for b in lista if b["de"] == de and b["para"] == para]
+        if acao == "remover": cfg["barcos"] = [b for b in lista if b not in alvo]
+        for b in alvo:
+            if acao == "pausar": b["ativo"] = False
+            if acao == "retomar": b.pop("ativo", None)
+        salvar_rotas(); return f"barco {acao}: {de}→{para}"
+    if acao == "adicionar":
+        if r.get("tipo") == "barco":
+            cfg.setdefault("barcos", []).append({"de": barcos.slug(r.get("de", "")), "para": barcos.slug(r.get("para", "")), "dias": 10})
+            salvar_rotas(); return f"barco novo: {r.get('de')}→{r.get('para')}"
+        o, d = cod_aeroporto(r.get("de", "")), cod_aeroporto(r.get("para", ""))
+        datas = re.findall(r"\d{1,2}/\d{1,2}(?:/\d{2,4})?", r.get("ida") or "")
+        ini = data_arg(datas[0]) if datas else (HOJE + timedelta(days=7)).isoformat()
+        fim = data_arg(datas[1]) if len(datas) > 1 else (A.d(ini) + timedelta(days=30)).isoformat()
+        n = re.search(r"(\d+)\s*noite", r.get("volta") or "")
+        nova = {"nome": f"{aeroportos.nome(o)} → {aeroportos.nome(d)}", "origem": o, "destino": d, "ida_entre": [ini, fim],
+                "noites": int(n.group(1)) if n else 0, "adultos": 1, "queda_minima": 5}
+        if r.get("alvo"): nova["preco_alvo"] = int(r["alvo"])
+        cfg["rotas"].append(nova); salvar_rotas(); return "rota nova: " + nova["nome"]
+    alvo = next((x for x in cfg["rotas"] if x["nome"] == rid), None)
+    if not alvo:
+        return "rota não achada: " + rid
+    if acao == "remover": cfg["rotas"].remove(alvo)
+    elif acao == "pausar": alvo["ativa"] = False
+    elif acao == "retomar": alvo.pop("ativa", None); alvo.pop("pausada_ate", None)
+    salvar_rotas(); return f"{acao}: {rid}"
+
+
+def cod_aeroporto(txt: str) -> str:
+    """'MAO', 'Manaus' ou 'Trombetas' → código IATA."""
+    t = txt.strip()
+    if re.fullmatch(r"[A-Za-z]{3}", t) and t.upper() in aeroportos.AEROPORTOS:
+        return t.upper()
+    s = aeroportos.sem_acento(t)
+    for cod, (nome_, extras) in aeroportos.AEROPORTOS.items():
+        if s and (s == aeroportos.sem_acento(nome_) or s in extras or aeroportos.sem_acento(nome_).startswith(s)):
+            return cod
+    if re.fullmatch(r"[A-Za-z]{3}", t):
+        return t.upper()
+    raise ValueError(f"não conheço o aeroporto “{txt}”")
+
+
+def app_sincronizar():
+    if AV.get("app", True) is False or not app_quack.URL:
+        return
+    for p in app_quack.pedidos():
+        try:
+            print("app:", aplicar_pedido(p))
+        except Exception as e:
+            print("pedido do app falhou:", e)
+            enviar(f"⚠️ Não consegui aplicar o pedido do app ({p.get('acao')} {(p.get('rota') or {}).get('de', '')}→{(p.get('rota') or {}).get('para', '')}): {e}", app="sistema")
+    rotas_app = []
+    for r in cfg["rotas"]:
+        ex = (hist.get(r["nome"], {}).get("execucoes") or [])
+        ida = r.get("ida_entre") or ["", ""]
+        rotas_app.append({"id": r["nome"], "tipo": "voo", "de": aeroportos.nome(r["origem"]), "para": aeroportos.nome(r["destino"]),
+                          "periodo": f"{A.br(str(ida[0]))} a {A.br(str(ida[1]))}" if ida[0] else "", "volta": bool(r.get("noites")),
+                          "alvo": r.get("preco_alvo"), "ultimo": ex[-1]["melhor"] if ex else None, "ativa": r.get("ativa") is not False})
+    for b in cfg.get("barcos") or []:
+        rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
+                          "periodo": f"próximos {b.get('dias', 10)} dias", "ativa": b.get("ativo") is not False})
+    if app_quack.mudou(est, "app_rotas_h", rotas_app):
+        app_quack.enviar(rotas=rotas_app)
 
 
 def comando_do_worker() -> bool:
@@ -758,7 +852,8 @@ def main():
     else:
         tarefas = [("webhook", atualizar_webhook), ("comandos", comandos), ("pausas", reativar_pausas), ("saúde", saude),
                    ("compras", vigiar_compras), ("promoções", vigiar_promos), ("checagem rápida", checagem_rapida),
-                   ("radar do norte", radar_norte), ("ofertas oficiais", ofertas_oficiais), ("barcos", vigiar_barcos), ("comandos", comandos)]
+                   ("radar do norte", radar_norte), ("ofertas oficiais", ofertas_oficiais), ("barcos", vigiar_barcos), ("comandos", comandos),
+                   ("app Quack Viagem", app_sincronizar)]
     for nome, tarefa in tarefas + [("worker", registrar_worker), ("anúncio", anunciar_menu)]:
         try:
             tarefa()

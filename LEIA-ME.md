@@ -143,3 +143,11 @@ Voos internacionais com conexão no Brasil: lembre que você passa pela imigraç
 pip install -r requirements.txt
 python monitor.py --demo     # testa com dados de exemplo, sem internet
 ```
+
+## 🐭 Avisos no app Quack Viagem
+
+Os avisos (queda de preço, promoção, barco, problemas do monitor) também vão pro app **Quack Viagem**, na tela **Xaropinho**, junto com a lista de rotas e os barcos à venda. Rotas criadas, pausadas ou removidas no app entram na próxima rodada do vigia.
+
+- Não precisa de senha: o `app_quack.py` prova que é este repositório com o token do próprio GitHub Actions.
+- Desligar o envio pro app: `app: false` em `avisos` no `rotas.yaml`.
+- Deixar os avisos **só no app**: `telegram: false` em `avisos` (os comandos do bot continuam respondendo).
