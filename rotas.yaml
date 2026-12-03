@@ -19,7 +19,7 @@ rotas:
     origem: MAO
     destino: VVI
     ida_entre:
-      - '2027-05-25'
+      - '2027-08-01'
       - '2027-09-05'
     noites: 0
     adultos: 1
@@ -38,10 +38,10 @@ rotas:
   - nome: Santarém → Montreal
     origem: STM
     destino: YUL
-    buscas_por_dia: 1
     ida_entre:
       - '2027-06-01'
       - '2027-06-30'
     noites: 0
     adultos: 1
     queda_minima: 5
+    buscas_por_dia: 1
