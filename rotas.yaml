@@ -25,6 +25,16 @@ rotas:
   adultos: 1
   queda_minima: 5
   buscas_por_dia: 1
+- nome: Manaus → Santa Cruz de la Sierra
+  origem: MAO
+  destino: VVI
+  ida_entre:
+  - '2027-08-01'
+  - '2027-08-31'
+  noites: 0
+  adultos: 1
+  queda_minima: 5
+  preco_alvo: 1000
 barcos:
 - de: oriximina
   para: santarem
