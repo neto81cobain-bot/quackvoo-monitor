@@ -10,38 +10,43 @@ avisos:
   promos: true
   radar: true
   radar_origens:
-    - MAO
-    - BEL
-    - STM
-    - TMT
+  - MAO
+  - BEL
+  - STM
+  - TMT
 rotas:
-  - nome: Manaus -> Santa Cruz (Inverno)
-    origem: MAO
-    destino: VVI
-    ida_entre:
-      - '2027-08-01'
-      - '2027-09-05'
-    noites: 0
-    adultos: 1
-    preco_alvo: 1050
-    queda_minima: 5
-    conexoes:
-      - GRU
-      - VCP
-      - BSB
-      - CGB
-      - CGH
-      - STM
-    conexao_dias:
-      - 0
-      - 1
-  - nome: Santarém → Montreal
-    origem: STM
-    destino: YUL
-    ida_entre:
-      - '2027-06-01'
-      - '2027-06-30'
-    noites: 0
-    adultos: 1
-    queda_minima: 5
-    buscas_por_dia: 1
+- nome: Manaus -> Santa Cruz (Inverno)
+  origem: MAO
+  destino: VVI
+  ida_entre:
+  - '2027-08-01'
+  - '2027-09-05'
+  noites: 0
+  adultos: 1
+  preco_alvo: 1050
+  queda_minima: 5
+  conexoes:
+  - GRU
+  - VCP
+  - BSB
+  - CGB
+  - CGH
+  - STM
+  conexao_dias:
+  - 0
+  - 1
+  ativa: false
+- nome: Santarém → Montreal
+  origem: STM
+  destino: YUL
+  ida_entre:
+  - '2027-06-01'
+  - '2027-06-30'
+  noites: 0
+  adultos: 1
+  queda_minima: 5
+  buscas_por_dia: 1
+barcos:
+- de: oriximina
+  para: santarem
+  dias: 10
