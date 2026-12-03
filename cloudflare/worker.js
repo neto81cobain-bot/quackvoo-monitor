@@ -476,6 +476,7 @@ async function tratar(env, u, cfg) {
 
 // O GitHub Actions prova quem é com um token OIDC assinado pelo próprio GitHub.
 const b64url = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(t.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+let JWKS = null;
 async function githubAssinou(jwt) {
   try {
     const [h, p, sig] = jwt.split(".");
@@ -483,7 +484,7 @@ async function githubAssinou(jwt) {
     const dados = JSON.parse(new TextDecoder().decode(b64url(p)));
     if (dados.iss !== "https://token.actions.githubusercontent.com" || dados.aud !== "quackvoo"
         || dados.repository !== REPO || !(dados.exp * 1000 > Date.now())) return false;
-    const jwks = await (await fetch("https://token.actions.githubusercontent.com/.well-known/jwks")).json();
+    const jwks = JWKS || (JWKS = await (await fetch("https://token.actions.githubusercontent.com/.well-known/jwks")).json());
     const jwk = jwks.keys.find((k) => k.kid === cab.kid);
     if (!jwk) return false;
     const chave = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
@@ -528,6 +529,21 @@ export default {
       const s = await buscarBarcos(env, x.o, x.d, ini, n);
       return url.searchParams.has("json") ? new Response(JSON.stringify(s, null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } })
                                           : txt(textoBarcos(x.o, x.d, ini, n, s, (await env.QV.get("cfg", "json")) || {}).replace(/<[^>]+>/g, ""));
+    }
+    if (req.method === "GET" && url.pathname === "/gf") {  // Google Voos por aqui (o Google bloqueia os servidores do GitHub)
+      const k = url.searchParams.get("k");
+      const ok = k ? k === (await env.QV.get("sim_token")) : await githubAssinou(jwtDe(req));
+      if (!ok) return txt("não", 403);
+      const alvo = url.searchParams.get("u") || "";
+      if (!alvo.startsWith("https://www.google.com/travel/flights")) return txt("url", 400);
+      const r = await fetch(alvo, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8", Cookie: "SOCS=CAESHAgBEhJnd3NfMjAyNTA3MjgtMF9SQzIaAmVuIAEaBgiA8NLEBg" } });
+      const h = await r.text();
+      const i = h.indexOf("key: 'ds:1'");
+      const cab = { "Content-Type": "text/html; charset=utf-8", "X-Final-URL": r.url, "X-Status": String(r.status), "X-Tamanho": String(h.length) };
+      if (i < 0) return new Response(h.slice(0, 2000), { status: 200, headers: { ...cab, "X-Sem-Ds1": "1" } });
+      const a = h.lastIndexOf("AF_initDataCallback(", i), b = h.indexOf("});", i);
+      return new Response(`<script>${h.slice(a, b + 3)}</script>`, { headers: cab });
     }
     if (req.method === "GET" && url.pathname === "/gh") {  // diagnóstico: lê a API do GitHub (só leitura, chave só no cofre)
       const k = await env.QV.get("sim_token");
