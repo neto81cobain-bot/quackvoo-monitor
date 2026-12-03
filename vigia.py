@@ -779,6 +779,11 @@ def aplicar_pedido(p: dict) -> str:
         nova = {"nome": f"{aeroportos.nome(o)} → {aeroportos.nome(d)}", "origem": o, "destino": d, "ida_entre": [ini, fim],
                 "noites": int(n.group(1)) if n else 0, "adultos": 1, "queda_minima": 5}
         if r.get("alvo"): nova["preco_alvo"] = int(r["alvo"])
+        base, k = nova["nome"], 2
+        while any(x["nome"] == nova["nome"] for x in cfg["rotas"]):  # mesma rota em outra data: nome próprio, histórico próprio
+            nova["nome"] = f"{base} ({A.br(ini)})" if k == 2 else f"{base} ({A.br(ini)} #{k})"; k += 1
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get("dia") or "")):  # dia que a pessoa marcou no calendário do app
+            nova["dia_preferido"], nova["flex"] = r["dia"], int(r.get("flex") or 0)
         cfg["rotas"].append(nova); salvar_rotas(); return "rota nova: " + nova["nome"]
     alvo = next((x for x in cfg["rotas"] if x["nome"] == rid), None)
     if not alvo:
@@ -792,6 +797,8 @@ def aplicar_pedido(p: dict) -> str:
         if "volta" in r:
             n = re.search(r"(\d+)\s*noite", r.get("volta") or "")
             alvo["noites"] = int(n.group(1)) if n else 0
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get("dia") or "")):
+            alvo["dia_preferido"], alvo["flex"] = r["dia"], int(r.get("flex") or 0)
         salvar_rotas(); return f"editada: {rid}"
     if acao == "remover": cfg["rotas"].remove(alvo)
     elif acao == "pausar": alvo["ativa"] = False
@@ -847,7 +854,7 @@ def app_sincronizar():
                           # pro detalhe da rota no app: códigos, datas, melhor dia, recorde e o calendário da última busca
                           "origem": r["origem"], "destino": r["destino"], "noites": int(r.get("noites") or 0),
                           "ida_ini": str(ida[0]), "ida_fim": str(ida[1]), "dia": ex[-1].get("dia") if ex else None,
-                          "recorde": rec,
+                          "recorde": rec, "dia_preferido": r.get("dia_preferido"), "flex": r.get("flex"),
                           "cal": dict(list((hist.get(r["nome"], {}).get("ultimo_cal") or {}).items())[:62])})
     for b in cfg.get("barcos") or []:
         rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
