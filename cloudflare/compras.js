@@ -21,6 +21,7 @@ async function precos(env, q) {
   const todos = (j.shopping_results || []).filter((x) => x.extracted_price > 0).map((x) => ({
     titulo: x.title, loja: String(x.source || "").replace(/\.com(\.br)?$/i, ""), preco: x.extracted_price,
     antes: x.extracted_old_price || null, url: x.product_link || x.link, frete: x.delivery || "", nota: x.rating || null,
+    token: x.immersive_product_page_token || null, varias: !!x.multiple_sources,
     usado: !!x.second_hand_condition || /enjoei|olx|usado|seminovo|recondicionado|vitrine/i.test(`${x.source} ${x.title} ${x.tag || ""}`) }))
     .filter((x) => !x.usado || /usad|seminov/i.test(q));  // usado só se você pedir
   // relevância: o título precisa ter as palavras que você escreveu (sem isso aparece marca concorrente)
@@ -33,6 +34,18 @@ async function precos(env, q) {
   const bate = todos.filter((x) => x.nota_busca >= corte);
   const lista = bate.sort((a, b) => a.preco - b.preco);
   return { lista, exato: max >= 1, total: todos.length };
+}
+
+// todas as lojas que vendem o MESMO modelo (página do produto no Google): link direto da loja. Gasta 1 busca.
+async function lojasDoModelo(env, item) {
+  if (!item?.token) return [];
+  const p = new URLSearchParams({ engine: "google_immersive_product", page_token: item.token, gl: "br", hl: "pt-br", api_key: env.SERPAPI_KEY });
+  const j = await (await fetch(`https://serpapi.com/search.json?${p}`)).json().catch(() => ({}));
+  const st = j.product_results?.stores || j.stores || [];
+  return st.map((x) => ({ loja: String(x.name || x.source || "").replace(/\.com(\.br)?$/i, ""), preco: x.extracted_price || x.extracted_total || 0,
+    antes: x.extracted_original_price || null, url: x.link, frete: x.shipping || x.delivery || "",
+    usado: /usado|seminovo|recondicionado/i.test(JSON.stringify(x.details_and_offers || x.tag || "")) }))
+    .filter((x) => x.preco > 0 && x.url && !x.usado).sort((a, b) => a.preco - b.preco);
 }
 
 // ---------------------------------------------------------------- cupons (Cuponomia: só os verificados/ativos da loja)
@@ -49,7 +62,7 @@ const slugLoja = (l) => { const k = semAcento(l).replace(/\.com.*$/, "").trim();
 async function cupons(env, loja) {
   const slug = slugLoja(loja);
   if (!slug) return [];
-  const cache = await env.QV.get("cupom:" + slug, "json");
+  const cache = await env.QV.get("cupom2:" + slug, "json");
   if (cache) return cache;
   let out = [];
   try {
@@ -59,24 +72,36 @@ async function cupons(env, loja) {
       const ini = h.indexOf('class="coupon-list valid-coupons');  // só a lista de cupons válidos
       const fim = h.indexOf('class="coupon-list expired', ini);
       const parte = ini < 0 ? "" : h.slice(ini, fim > 0 ? fim : ini + 150000);
-      for (const b of parte.split('data-type="code"').slice(1, 12)) {
+      for (const b of parte.split('data-type="code"').slice(1, 25)) {
         const pega = (re) => desentidade((b.match(re) || [])[1]);
         const codigo = pega(/js-itemCode">([^<]*)/);
         if (!codigo || /ative|link|ver cupom/i.test(codigo)) continue;  // "cupom" que é só link de afiliado
-        out.push({ codigo, desconto: pega(/js-couponSmallText">([^<]*)/), titulo: pega(/js-itemTitle"[^>]*>([^<]*)/),
-                   regra: pega(/item-desc">([^<]*)/), verificado: pega(/couponStatus-item">(Verificado[^<]*)/) });
+        const c = { codigo, desconto: pega(/js-couponSmallText">([^<]*)/), titulo: pega(/js-itemTitle"[^>]*>([^<]*)/),
+                    regra: pega(/item-desc">([^<]*)/), verificado: pega(/couponStatus-item">(Verificado[^<]*)/) };
+        if (/primeir|1[ªa°o]\s*compra|novos? (clientes?|usu[aá]rios?|cadastros?)|boas[- ]vindas|welcome|first/i.test(`${c.codigo} ${c.titulo} ${c.regra}`)) continue;  // só cupom que você pode usar
+        out.push(c);
         if (out.length >= 3) break;
       }
     }
   } catch {}
-  await env.QV.put("cupom:" + slug, JSON.stringify(out), { expirationTtl: 6 * 3600 });
+  await env.QV.put("cupom2:" + slug, JSON.stringify(out), { expirationTtl: 6 * 3600 });
   return out;
 }
 const linkCupons = (loja) => `https://www.cuponomia.com.br/desconto/${slugLoja(loja)}`;
 
 // ---------------------------------------------------------------- mensagem (mesmo padrão do Xaropinho)
-async function texto(env, q, res) {
-  const { lista, exato } = res;
+async function texto(env, q, res, completo = false) {
+  const { exato } = res;
+  let lista = res.lista, modelo = null;
+  if (completo && lista[0]) {  // abre o modelo mais barato e pega TODAS as lojas que vendem ele
+    const base = lista.find((x) => x.varias) || lista[0];
+    const st = await lojasDoModelo(env, base).catch(() => []);
+    if (st.length) {
+      modelo = base.titulo;
+      const outras = lista.filter((x) => !st.some((y) => semAcento(y.loja) === semAcento(x.loja)));
+      lista = [...st.map((x) => ({ ...x, titulo: base.titulo })), ...outras].sort((a, b) => a.preco - b.preco);
+    }
+  }
   if (!lista.length) return `🛍️ <b>${esc(q)}</b>\n<i>Não achei esse produto à venda no Google Shopping. Tente com outras palavras (marca + modelo).</i>`;
   const m = lista[0];
   const lojas = [...new Set(lista.map((x) => x.loja))];
@@ -86,7 +111,7 @@ async function texto(env, q, res) {
   const precosOrd = lista.map((x) => x.preco).sort((a, b) => a - b), mediana = precosOrd[Math.floor(precosOrd.length / 2)];
   if (lista.length >= 4 && m.preco < mediana * 0.55) L.push(`⚠️ <i>Bem abaixo das outras lojas (metade de ${rs(mediana)}): confira se a loja é confiável antes de pagar.</i>`);
   const outras = [], vistas = new Set([m.loja]);
-  for (const x of lista.slice(1)) { if (vistas.has(x.loja)) continue; vistas.add(x.loja); outras.push(x); if (outras.length >= 5) break; }
+  for (const x of lista.slice(1)) { if (outras.length >= 8) break; if (vistas.has(x.loja)) continue; vistas.add(x.loja); outras.push(x); }
   if (outras.length) {
     L.push("", "<b>🏪 Outras lojas</b>");
     for (const x of outras) L.push(`${esc(x.loja)} · <a href="${x.url}">${rs(x.preco)}</a>` + (x.antes ? ` <s>${rs(x.antes)}</s>` : "") + `\n      └ ${esc(x.titulo.slice(0, 60))}`);
@@ -145,7 +170,7 @@ async function buscar(env, chat, msgId, q, alvo) {
   const lista = await lerLista(env);
   const ja = lista.find((x) => x.k === chaveQ(q));
   if (alvo && ja) { ja.alvo = alvo; await salvarLista(env, lista); }
-  const t = await texto(env, q, res) + (alvo ? `\n🎯 <i>Alvo: ${rs(alvo)}</i>` : "");
+  const t = await texto(env, q, res, true) + (alvo ? `\n🎯 <i>Alvo: ${rs(alvo)}</i>` : "");
   const b = [[ja ? ["🔔 Já vigiando", "l"] : ["🔔 Avisar se baixar", "v|" + q.slice(0, 55) + (alvo ? "|" + alvo : "")], ["🔁 De novo", "q|" + q.slice(0, 55)]],
              [["📋 Minha lista", "l"]]];
   await mostrar(env, chat, msgId, t, b);
@@ -251,7 +276,7 @@ export async function comprasFetch(req, env, ctx, url) {
   if (url.pathname === "/compras/previa") {  // prévia protegida (teste)
     if (url.searchParams.get("k") !== (await env.QV.get("sim_token"))) return txt("não", 403);
     const q = url.searchParams.get("q") || "air fryer mondial";
-    return txt((await texto(env, q, await precos(env, q))).replace(/<[^>]+>/g, ""));
+    return txt((await texto(env, q, await precos(env, q), true)).replace(/<[^>]+>/g, ""));
   }
   return null;
 }
