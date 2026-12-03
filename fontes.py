@@ -129,7 +129,14 @@ def calendario_apify(origem: str, destino: str, inicio: str, fim: str, adultos: 
             corpo = r.text[:300]
             print(f"Apify respondeu {r.status_code}: {corpo}")
             if re.search(r"usage|limit|credit|exceed|plan", corpo, re.I) or r.status_code == 402:
-                raise ErroFonte("Acabou o crédito grátis do mês na Apify.")
+                volta = ""
+                try:
+                    ciclo = requests.get("https://api.apify.com/v2/users/me/limits", params={"token": token}, timeout=30).json()["data"]["monthlyUsageCycle"]
+                    print("Ciclo da Apify:", ciclo)
+                    volta = f" Volta em {ciclo['endAt'][8:10]}/{ciclo['endAt'][5:7]}."
+                except Exception as e:
+                    print("ciclo da Apify:", e)
+                raise ErroFonte("Acabou o crédito grátis do mês na Apify." + volta)
             raise ErroFonte("Token da Apify recusado (confira o segredo APIFY_TOKEN).")
         if r.status_code == 402:
             raise ErroFonte("Acabaram os créditos grátis da Apify neste mês.")
