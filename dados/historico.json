@@ -357,11 +357,10 @@
   "promo_avisada": 1095
  },
  "_meta": {
-  "ultima": "2026-12-03T02:02:04+00:00",
+  "ultima": "2026-12-03T02:12:47+00:00",
   "custo_dias": 134,
   "erros": [
-   "Manaus -> Santa Cruz (Inverno): O Google não mostrou preços pra essa rota/janela.",
-   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela."
+   "Manaus -> Santa Cruz (Inverno): Fli falhou: Priced 0 of 14 dates — every date in the range failed. Reasons: the search page carried no ds:1 payload — Google may have changed the page shape, or served a co"
   ]
  },
  "_fli": {
@@ -403,13 +402,18 @@
     "t": "2026-11-26",
     "melhor": 6412,
     "dia": "2027-06-02"
+   },
+   {
+    "t": "2026-12-03",
+    "melhor": 6277,
+    "dia": "2027-06-02"
    }
   ],
   "assinatura": "STM>YUL|n0|a1",
   "recorde": {
-   "preco": 6385,
+   "preco": 6277,
    "dia": "2027-06-02",
-   "visto": "2026-11-26"
+   "visto": "2026-12-03"
   },
   "avisou_alvo": false,
   "ultimo_cal": {
@@ -431,7 +435,7 @@
    "2027-06-28": 6412,
    "2027-06-30": 7137
   },
-  "ultima_iso": "2026-11-26T22:18:08+00:00",
-  "promo_avisada": 6385
+  "ultima_iso": "2026-12-03T02:12:47+00:00",
+  "promo_avisada": 6277
  }
 }
