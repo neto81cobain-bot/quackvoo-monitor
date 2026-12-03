@@ -529,6 +529,16 @@ export default {
       return url.searchParams.has("json") ? new Response(JSON.stringify(s, null, 1), { headers: { "Content-Type": "application/json; charset=utf-8" } })
                                           : txt(textoBarcos(x.o, x.d, ini, n, s, (await env.QV.get("cfg", "json")) || {}).replace(/<[^>]+>/g, ""));
     }
+    if (req.method === "GET" && url.pathname === "/gh") {  // diagnóstico: lê a API do GitHub (só leitura, chave só no cofre)
+      const k = await env.QV.get("sim_token");
+      if (!k || url.searchParams.get("k") !== k) return txt("não", 403);
+      const r = await fetch("https://api.github.com" + (url.searchParams.get("p") || "/"), { headers: { Authorization: `Bearer ${env.GH_TOKEN}`,
+        Accept: "application/vnd.github+json", "User-Agent": "quackvoo-worker" } });
+      let t = await r.text();
+      const g = url.searchParams.get("g");
+      if (g) t = t.split("\n").filter((l) => new RegExp(g, "i").test(l)).join("\n");
+      return txt(`${r.status}\n` + t.slice(-(+url.searchParams.get("n") || 6000)));
+    }
     if (req.method === "GET" && url.pathname === "/simular") {  // teste de ponta a ponta (chave só no cofre)
       const k = await env.QV.get("sim_token");
       if (!k || url.searchParams.get("k") !== k) return txt("não", 403);
