@@ -783,6 +783,16 @@ def aplicar_pedido(p: dict) -> str:
     alvo = next((x for x in cfg["rotas"] if x["nome"] == rid), None)
     if not alvo:
         return "rota não achada: " + rid
+    if acao == "editar":
+        if "alvo" in r:
+            if r.get("alvo"): alvo["preco_alvo"] = int(r["alvo"])
+            else: alvo.pop("preco_alvo", None)
+        datas = re.findall(r"\d{1,2}/\d{1,2}(?:/\d{2,4})?", r.get("ida") or "")
+        if len(datas) >= 2: alvo["ida_entre"] = [data_arg(datas[0]), data_arg(datas[1])]
+        if "volta" in r:
+            n = re.search(r"(\d+)\s*noite", r.get("volta") or "")
+            alvo["noites"] = int(n.group(1)) if n else 0
+        salvar_rotas(); return f"editada: {rid}"
     if acao == "remover": cfg["rotas"].remove(alvo)
     elif acao == "pausar": alvo["ativa"] = False
     elif acao == "retomar": alvo.pop("ativa", None); alvo.pop("pausada_ate", None)
@@ -808,7 +818,14 @@ def app_sincronizar():
         return
     for p in app_quack.pedidos():
         try:
-            print("app:", aplicar_pedido(p))
+            feito = aplicar_pedido(p)
+            print("app:", feito)
+            rr = p.get("rota") or {}
+            nome_r = f"{rr.get('de', '')} → {rr.get('para', '')}"
+            if p.get("acao") == "adicionar" and not feito.startswith("rota não"):
+                enviar(f"✅ Comecei a vigiar {feito.split(': ', 1)[-1]}. Na próxima busca já aparece o preço.", app="sistema")
+            elif p.get("acao") == "editar" and not feito.startswith("rota não"):
+                enviar(f"✅ Rota {rr.get('id') or nome_r} atualizada.", app="sistema")
         except Exception as e:
             print("pedido do app falhou:", e)
             enviar(f"⚠️ Não consegui aplicar o pedido do app ({p.get('acao')} {(p.get('rota') or {}).get('de', '')}→{(p.get('rota') or {}).get('para', '')}): {e}", app="sistema")
@@ -820,7 +837,12 @@ def app_sincronizar():
                           "periodo": f"{A.br(str(ida[0]))} a {A.br(str(ida[1]))}" if ida[0] else "", "volta": bool(r.get("noites")),
                           "alvo": r.get("preco_alvo"), "ultimo": ex[-1]["melhor"] if ex else None, "ativa": r.get("ativa") is not False,
                           # histórico curto pro gráfico do app: menor preço de cada busca completa (últimas 30)
-                          "hist": [{"t": e.get("t"), "p": e.get("melhor")} for e in ex[-30:] if e.get("melhor")]})
+                          "hist": [{"t": e.get("t"), "p": e.get("melhor")} for e in ex[-30:] if e.get("melhor")],
+                          # pro detalhe da rota no app: códigos, datas, melhor dia, recorde e o calendário da última busca
+                          "origem": r["origem"], "destino": r["destino"], "noites": int(r.get("noites") or 0),
+                          "ida_ini": str(ida[0]), "ida_fim": str(ida[1]), "dia": ex[-1].get("dia") if ex else None,
+                          "recorde": hist.get(r["nome"], {}).get("recorde"),
+                          "cal": dict(list((hist.get(r["nome"], {}).get("ultimo_cal") or {}).items())[:62])})
     for b in cfg.get("barcos") or []:
         rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
                           "periodo": f"próximos {b.get('dias', 10)} dias", "ativa": b.get("ativo") is not False})
