@@ -840,6 +840,10 @@ def comando_do_worker() -> bool:
     if d.get("cq"):  # toque em botão: tira o "carregando" do botão
         try: avisos.tg("answerCallbackQuery", {"callback_query_id": d["cq"], "text": "🐭 Feito!"})
         except Exception: pass
+    if d.get("app") and d.get("texto") in ("/agora",):  # botão "Buscar agora" do app Quack Viagem
+        print("comando (app):", d["texto"])
+        cmd(d["texto"])
+        return True
     if str(d.get("chat")) == CHAT and str(d.get("texto", "")).startswith("/"):
         print("comando (worker):", d["texto"])
         cmd(d["texto"])

@@ -663,6 +663,16 @@ def main():
     if not DEMO and not TESTE:
         HIST.write_text(json.dumps(hist, ensure_ascii=False, indent=1))
 
+    # app Quack Viagem: quando foi a busca completa e o menor preço de cada rota (mesmo sem aviso)
+    if not DEMO and not TESTE and CFG_AV.get("app", True) is not False:
+        try:
+            resumo = [{"nome": r["nome"].replace("->", "→"), "preco": (hist.get(r["nome"], {}).get("execucoes") or [{}])[-1].get("melhor"),
+                       "dia": (hist.get(r["nome"], {}).get("execucoes") or [{}])[-1].get("dia")} for r in CFG_ROTAS if r.get("ativa") is not False]
+            print("app status:", app_quack.enviar(status={"busca_at": hist["_meta"]["ultima"], "proximas": ["10:07", "18:07"],
+                                                          "ok": not erros_meta, "erros": erros_meta[:3], "rotas": resumo}))
+        except Exception as e:
+            print("app status falhou:", e)
+
     if not avisar:
         print("Nada novo hoje. Sem aviso."); return
     for res, _ in avisar:

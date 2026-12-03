@@ -506,6 +506,11 @@ export default {
     if (url.pathname.startsWith("/compras/")) { const r = await comprasFetch(req, env, ctx, url); if (r) return r; }
     if (!env.GH_TOKEN) return txt("Falta o segredo GH_TOKEN no Worker.", 500);
 
+    if (req.method === "POST" && url.pathname === "/app/buscar") {  // app Quack Viagem → "Buscar agora" (chave só nos dois Workers)
+      if (!env.APP_KEY || req.headers.get("x-app-key") !== env.APP_KEY) return txt("não", 403);
+      const r = await acordarVigia(env, { comando: JSON.stringify({ app: true, texto: "/agora" }) });
+      return txt(r.ok ? "ok" : `github ${r.status}`, r.ok ? 200 : 502);
+    }
     if (req.method === "GET" && url.pathname === "/ligar") {
       const r = await acordarVigia(env, { webhook: `${url.origin}/telegram` });
       return r.ok ? txt("✅ Pedido enviado! Em ~1 minuto o bot te manda “Comandos rápidos ligados”.")

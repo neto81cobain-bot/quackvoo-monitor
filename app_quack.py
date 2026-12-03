@@ -61,7 +61,7 @@ def aviso(titulo, texto="", *, tipo="voo", preco=None, antes=None, de="", para="
     return {k: v for k, v in a.items() if v not in (None, "")}
 
 
-def enviar(avisos=(), rotas=None, barcos=None):
+def enviar(avisos=(), rotas=None, barcos=None, status=None):
     """avisos: lista de aviso(...). rotas: [{id, tipo, de, para, periodo, volta, alvo, ultimo, ativa}].
     barcos: [{de, para, data, hora, preco, empresa, embarcacao, duracao, link}]."""
     corpo = {"avisos": list(avisos)}
@@ -69,7 +69,9 @@ def enviar(avisos=(), rotas=None, barcos=None):
         corpo["rotas"] = rotas
     if barcos is not None:
         corpo["barcos"] = barcos
-    if not corpo["avisos"] and rotas is None and barcos is None:
+    if status is not None:
+        corpo["status"] = status  # {"busca_at": ISO, "proximas": ["10:07", "18:07"], "ok": bool}
+    if not corpo["avisos"] and rotas is None and barcos is None and status is None:
         return None
     return _req("/v1/xaro/push", corpo)
 
