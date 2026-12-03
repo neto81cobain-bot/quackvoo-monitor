@@ -532,8 +532,9 @@ export default {
     if (req.method === "GET" && url.pathname === "/gh") {  // diagnóstico: lê a API do GitHub (só leitura, chave só no cofre)
       const k = await env.QV.get("sim_token");
       if (!k || url.searchParams.get("k") !== k) return txt("não", 403);
-      const r = await fetch("https://api.github.com" + (url.searchParams.get("p") || "/"), { headers: { Authorization: `Bearer ${env.GH_TOKEN}`,
+      let r = await fetch("https://api.github.com" + (url.searchParams.get("p") || "/"), { redirect: "manual", headers: { Authorization: `Bearer ${env.GH_TOKEN}`,
         Accept: "application/vnd.github+json", "User-Agent": "quackvoo-worker" } });
+      if (r.status >= 300 && r.status < 400 && r.headers.get("location")) r = await fetch(r.headers.get("location"));  // logs: link assinado, sem o token
       let t = await r.text();
       const g = url.searchParams.get("g");
       if (g) t = t.split("\n").filter((l) => new RegExp(g, "i").test(l)).join("\n");
