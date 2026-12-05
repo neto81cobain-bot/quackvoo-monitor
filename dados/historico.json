@@ -35,6 +35,11 @@
     "t": "2026-12-04",
     "melhor": 1122,
     "dia": "2027-08-28"
+   },
+   {
+    "t": "2026-12-05",
+    "melhor": 1122,
+    "dia": "2027-08-28"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -44,18 +49,18 @@
    "visto": "2026-12-03"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-04T21:28:35+00:00",
-  "promo_avisada": 1120,
+  "ultima_iso": "2026-12-05T00:23:46+00:00",
+  "promo_avisada": 1122,
   "ultimo_voo": {
    "cia": "Gol",
    "saida": "2027-08-28 02:35",
    "chegada": "2027-08-28 11:10",
    "paradas": 1,
-   "preco": 1120,
+   "preco": 1122,
    "dia": "2027-08-28",
    "opcoes": [
     {
-     "preco": 1120,
+     "preco": 1122,
      "cia": "Gol",
      "saida": "02:35",
      "chegada": "11:10",
@@ -63,7 +68,7 @@
      "duracao": 515
     },
     {
-     "preco": 1541,
+     "preco": 1545,
      "cia": "Avianca",
      "saida": "04:10",
      "chegada": "02:30",
@@ -71,7 +76,7 @@
      "duracao": 1340
     },
     {
-     "preco": 5146,
+     "preco": 5159,
      "cia": "LATAM",
      "saida": "15:45",
      "chegada": "04:35",
@@ -424,8 +429,8 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-04T21:28:35+00:00",
-  "custo_dias": 31,
+  "ultima": "2026-12-05T00:23:46+00:00",
+  "custo_dias": 61,
   "erros": []
  },
  "_fli": {
@@ -507,6 +512,11 @@
     "t": "2026-12-04",
     "melhor": 6319,
     "dia": "2027-06-02"
+   },
+   {
+    "t": "2026-12-05",
+    "melhor": 6319,
+    "dia": "2027-06-02"
    }
   ],
   "assinatura": "STM>YUL|n0|a1",
@@ -535,18 +545,18 @@
    "2027-06-28": 6412,
    "2027-06-30": 7137
   },
-  "ultima_iso": "2026-12-04T10:38:35+00:00",
-  "promo_avisada": 6302,
+  "ultima_iso": "2026-12-05T00:23:23+00:00",
+  "promo_avisada": 6319,
   "ultimo_voo": {
    "cia": "Avianca, Gol",
    "saida": "2027-06-02 14:20",
    "chegada": "2027-06-03 21:35",
    "paradas": 2,
-   "preco": 6302,
+   "preco": 6319,
    "dia": "2027-06-02",
    "opcoes": [
     {
-     "preco": 6302,
+     "preco": 6319,
      "cia": "Avianca, Gol",
      "saida": "14:20",
      "chegada": "21:35",
@@ -554,7 +564,7 @@
      "duracao": 1935
     },
     {
-     "preco": 6304,
+     "preco": 6321,
      "cia": "Avianca, Gol",
      "saida": "14:35",
      "chegada": "21:35",
@@ -562,7 +572,7 @@
      "duracao": 1920
     },
     {
-     "preco": 14858,
+     "preco": 14365,
      "cia": "Air Canada, Avianca, Gol",
      "saida": "14:35",
      "chegada": "19:21",
