@@ -55,6 +55,11 @@
     "t": "2026-12-05",
     "melhor": 1138,
     "dia": "2027-09-09"
+   },
+   {
+    "t": "2026-12-06",
+    "melhor": 1138,
+    "dia": "2027-09-09"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -64,26 +69,26 @@
    "visto": "2026-12-03"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-05T21:16:41+00:00",
-  "promo_avisada": 1122,
+  "ultima_iso": "2026-12-06T02:17:29+00:00",
+  "promo_avisada": 1138,
   "ultimo_voo": {
    "cia": "Gol",
-   "saida": "2027-08-28 02:35",
-   "chegada": "2027-08-28 11:10",
+   "saida": "2027-09-09 02:25",
+   "chegada": "2027-09-09 11:10",
    "paradas": 1,
-   "preco": 1122,
-   "dia": "2027-08-28",
+   "preco": 1138,
+   "dia": "2027-09-09",
    "opcoes": [
     {
-     "preco": 1122,
+     "preco": 1138,
      "cia": "Gol",
-     "saida": "02:35",
+     "saida": "02:25",
      "chegada": "11:10",
      "paradas": 1,
-     "duracao": 515
+     "duracao": 525
     },
     {
-     "preco": 1545,
+     "preco": 1567,
      "cia": "Avianca",
      "saida": "04:10",
      "chegada": "02:30",
@@ -91,12 +96,12 @@
      "duracao": 1340
     },
     {
-     "preco": 5159,
-     "cia": "LATAM",
-     "saida": "15:45",
-     "chegada": "04:35",
+     "preco": 4296,
+     "cia": "Avianca, COPA",
+     "saida": "04:10",
+     "chegada": "22:00",
      "paradas": 2,
-     "duracao": 2210
+     "duracao": 1070
     }
    ]
   }
@@ -444,8 +449,8 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-05T21:16:41+00:00",
-  "custo_dias": 31,
+  "ultima": "2026-12-06T02:17:29+00:00",
+  "custo_dias": 61,
   "erros": []
  },
  "_fli": {
@@ -532,6 +537,11 @@
     "t": "2026-12-05",
     "melhor": 6319,
     "dia": "2027-06-02"
+   },
+   {
+    "t": "2026-12-06",
+    "melhor": 6417,
+    "dia": "2027-06-02"
    }
   ],
   "assinatura": "STM>YUL|n0|a1",
@@ -560,18 +570,18 @@
    "2027-06-28": 6412,
    "2027-06-30": 7137
   },
-  "ultima_iso": "2026-12-05T00:23:23+00:00",
-  "promo_avisada": 6319,
+  "ultima_iso": "2026-12-06T02:16:53+00:00",
+  "promo_avisada": 6417,
   "ultimo_voo": {
    "cia": "Avianca, Gol",
    "saida": "2027-06-02 14:20",
    "chegada": "2027-06-03 21:35",
    "paradas": 2,
-   "preco": 6319,
+   "preco": 6417,
    "dia": "2027-06-02",
    "opcoes": [
     {
-     "preco": 6319,
+     "preco": 6417,
      "cia": "Avianca, Gol",
      "saida": "14:20",
      "chegada": "21:35",
@@ -579,7 +589,7 @@
      "duracao": 1935
     },
     {
-     "preco": 6321,
+     "preco": 6418,
      "cia": "Avianca, Gol",
      "saida": "14:35",
      "chegada": "21:35",
@@ -587,7 +597,7 @@
      "duracao": 1920
     },
     {
-     "preco": 14365,
+     "preco": 14946,
      "cia": "Air Canada, Avianca, Gol",
      "saida": "14:35",
      "chegada": "19:21",
