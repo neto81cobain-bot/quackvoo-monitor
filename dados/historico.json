@@ -60,6 +60,11 @@
     "t": "2026-12-06",
     "melhor": 1138,
     "dia": "2027-09-09"
+   },
+   {
+    "t": "2026-12-06",
+    "melhor": 1269,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -69,18 +74,18 @@
    "visto": "2026-12-03"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-06T02:17:29+00:00",
-  "promo_avisada": 1138,
+  "ultima_iso": "2026-12-06T21:15:43+00:00",
+  "promo_avisada": 1269,
   "ultimo_voo": {
    "cia": "Gol",
-   "saida": "2027-09-09 02:25",
-   "chegada": "2027-09-09 11:10",
+   "saida": "2027-08-27 02:25",
+   "chegada": "2027-08-27 11:10",
    "paradas": 1,
-   "preco": 1138,
-   "dia": "2027-09-09",
+   "preco": 1269,
+   "dia": "2027-08-27",
    "opcoes": [
     {
-     "preco": 1138,
+     "preco": 1269,
      "cia": "Gol",
      "saida": "02:25",
      "chegada": "11:10",
@@ -88,20 +93,20 @@
      "duracao": 525
     },
     {
-     "preco": 1567,
-     "cia": "Avianca",
-     "saida": "04:10",
-     "chegada": "02:30",
-     "paradas": 1,
-     "duracao": 1340
+     "preco": 2291,
+     "cia": "Aerolineas Argentinas, Gol",
+     "saida": "11:30",
+     "chegada": "01:10",
+     "paradas": 2,
+     "duracao": 820
     },
     {
-     "preco": 4296,
-     "cia": "Avianca, COPA",
-     "saida": "04:10",
-     "chegada": "22:00",
+     "preco": 2666,
+     "cia": "Aerolineas Argentinas, LATAM",
+     "saida": "05:00",
+     "chegada": "01:10",
      "paradas": 2,
-     "duracao": 1070
+     "duracao": 1210
     }
    ]
   }
@@ -449,11 +454,9 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-06T13:46:45+00:00",
-  "custo_dias": 0,
-  "erros": [
-   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
-  ]
+  "ultima": "2026-12-06T21:15:43+00:00",
+  "custo_dias": 3,
+  "erros": []
  },
  "_fli": {
   "MAO>GRU": 1.0,
