@@ -1,8 +1,8 @@
 """
 QuackVoo Monitor 🦆✈️
 Roda 2x por dia (GitHub Actions), olha o calendário do Google Voos das suas rotas
-e te avisa no Telegram/e-mail quando o preço cai, bate o alvo, bate o recorde ou vira promoção.
-(A checagem rápida, as promoções dos blogs e os comandos do Telegram ficam no vigia.py.)
+e te avisa no app Quack Viagem (e por e-mail, se ligado) quando o preço cai, bate o alvo, bate o recorde ou vira promoção.
+(A checagem rápida e as promoções dos blogs ficam no vigia.py.)
 Também testa conexões por conta própria (ex.: Manaus → São Paulo + São Paulo → Santa Cruz).
 
 Uso:
@@ -303,69 +303,6 @@ def montar(res_avisar: list[tuple[dict, list[str]]]) -> tuple[str, str, str]:
     return assunto, corpo, "\n".join(txt).strip()
 
 
-def montar_telegram(res_avisar: list[tuple[dict, list[str]]]) -> str:
-    linhas = [
-        "<b>Xaropinho das viagens 🐭</b>",
-        f"<i>Relatório de {hoje.strftime('%d/%m/%Y')} · preços do Google Voos (totais, com taxas)</i>",
-        "",
-    ]
-    for r, motivos in res_avisar:
-        if "melhor" not in r:
-            linhas.append(f"⚠️ <b>{r['nome']}</b>: {'; '.join(r['erros'])}")
-            linhas.append("")
-            continue
-
-        m, per = r["melhor"], r.get("periodo")
-        tipo = f"ida e volta, {r['noites']} noites" if r["noites"] else "só ida"
-        sem = sorted(r.get("semana", []), key=lambda x: x[1])
-        c = r.get("conexao")
-
-        linhas.append(f"✈️ <b>{r['nome']}</b> · <i>{tipo} · {r['adultos']} adulto(s)</i>")
-        if motivos:
-            linhas.extend(motivos)
-        linhas.append("")
-        linhas.append(f"<b>{A.reais(m['preco'])}</b>")
-        linhas.append(f"saindo <b>{A.br(m['dia'])}</b> · <a href=\"{m['url']}\">abrir no Google Voos</a>")
-        if r.get("veredito"):
-            v = r["veredito"]
-            linhas += [f"{v['emoji']} <b>{v['rotulo']}</b> — {v['conselho']}", "<i>" + " · ".join(v["detalhes"]) + "</i>"]
-
-        if per:
-            linhas.append(f"📅 Melhor semana: <b>{A.br(per['inicio'])} a {A.br(per['fim'])}</b> (média {A.reais(per['media'])})")
-        if sem:
-            linhas.append(f"📆 Dia da semana mais barato pra sair: <b>{sem[0][0]}</b>; mais caro: {sem[-1][0]}")
-
-        top = sorted(r["calendario"].items(), key=lambda kv: kv[1]["preco"])[:5]
-        if top:
-            linhas.append("")
-            linhas.append("<b>Os 5 dias mais baratos</b>")
-            for idx, (k, v) in enumerate(top, 1):
-                linhas.append(f"{idx}. <a href=\"{v['url']}\">{A.br(k)}</a> — <b>{A.reais(v['preco'])}</b>")
-
-        if r.get("meses"):
-            linhas.append("")
-            linhas.append("<pre>")
-            linhas.append(f"{'Mês':<7} {'Menor':>9} {'Dia':<10} {'Média':>9}")
-            for x in r["meses"]:
-                linhas.append(f"{str(x['mes'])[:7]:<7} {A.reais(x['menor']):>9} {A.br(x['dia'])[:10]:<10} {A.reais(x['media']):>9}")
-            linhas.append("</pre>")
-
-        if c and c.get("economia", 0) > 0:
-            linhas.append("")
-            linhas.append("🔀 <b>Conexão por conta própria</b>")
-            linhas.extend(texto_conexao(c, r["origem"], r["destino"], r["noites"]))
-            linhas.append(f"<b>Economia: {A.reais(c['economia'])}</b>")
-            linhas.extend(c.get("horarios", []))
-            linhas.append("<i>São passagens separadas: se o 1º voo atrasar, a cia do 2º não te protege, e a mala precisa ser despachada de novo. Deixe 4h+ de folga ou durma na conexão.</i>")
-
-        linhas.append("")
-        linhas.append("────────────────────────")
-        linhas.append("")
-
-    linhas.append("<i>Preços mudam a toda hora: confira antes de pagar. Gerado pelo QuackVoo Monitor.</i>")
-    return "\n".join(linhas).strip()
-
-
 def conferir_horarios(res: dict):
     """Confere na SerpAPI os horários dos 2 trechos da ida da conexão (gasta 2 buscas)."""
     c = res.get("conexao")
@@ -383,29 +320,6 @@ def conferir_horarios(res: dict):
     elif gap < 4: h.append(f"⚠️ Só {gap:.1f} h entre os voos: arriscado com passagens separadas (ideal 4 h+).")
     else: h.append(f"✅ {gap:.1f} h entre os voos.")
     c["horarios"] = h
-
-
-def legenda_e_botoes(r: dict, motivos: list[str]) -> tuple[str, list[list[tuple[str, str]]]]:
-    """Legenda curta da foto + botões com os links (Google Voos e escalas)."""
-    if "melhor" not in r:
-        return f"⚠️ <b>{r['nome']}</b>: {'; '.join(r['erros'])}", []
-    m = r["melhor"]
-    legenda = f"✈️ <b>{r['nome']}</b> · <b>{A.reais(m['preco'])}</b> saindo {A.br(m['dia'])}\n" + "\n".join(motivos)
-    v = r.get("veredito")
-    if v:
-        legenda += f"\n\n{v['emoji']} <b>{v['rotulo']}</b> — {v['conselho']}"
-    botoes = [[(f"🔎 Abrir {A.br(m['dia'])} no Google Voos", m["url"])],
-              [(f"🔁 {t}", u) for t, u in I.links_comparar(r["origem"], r["destino"], m["dia"], r["noites"], r["adultos"])]]
-    top = sorted(r["calendario"].items(), key=lambda kv: kv[1]["preco"])[1:5]
-    if top:
-        botoes.append([(f"{A.d(k).strftime('%d/%m')} · {A.reais(v['preco'])}", v["url"]) for k, v in top[:2]])
-        botoes.append([(f"{A.d(k).strftime('%d/%m')} · {A.reais(v['preco'])}", v["url"]) for k, v in top[2:4]])
-    c = r.get("conexao")
-    if c and c.get("economia", 0) > 0 and "p1" in (c.get("ida") or {}):
-        ida, hub = c["ida"], c["hub"]
-        botoes.append([(f"🔀 {r['origem']}→{hub} {A.d(c['dia']).strftime('%d/%m')}", ida["p1"]["url"]),
-                       (f"{hub}→{r['destino']} {A.d(ida['data2']).strftime('%d/%m')}", ida["p2"]["url"])])
-    return legenda, botoes
 
 
 def _h(x) -> str:
@@ -523,31 +437,6 @@ def mensagem_bonita(r: dict, motivos: list[str], links_cal: bool = True) -> tupl
               [(f"🎯 Alvo {A.reais(alvo)}", f"/alvo {i} {alvo}"), ("✅ Comprei", f"/comprei {i} {m['preco']} {A.d(m['dia']).strftime('%d/%m/%Y')}")],
               [("⏸️ Pausar 7 dias", f"/pausar {i} 7"), ("📊 Status", "/status")]]
     return "\n".join(L), botoes
-
-
-def enviar_telegram(avisar: list[tuple[dict, list[str]]]) -> None:
-    """Uma mensagem por rota: texto organizado com links (padrão) ou imagem (avisos.formato_telegram: imagem)."""
-    for res, motivos in avisar:
-        som = I.forte(motivos, res.get("veredito"))
-        silencioso = not som or (avisos.hora_silenciosa() and not (res.get("veredito") or {}).get("nivel") == "promo")
-        if CFG_AV.get("formato_telegram", "texto") != "imagem":
-            enviado = False
-            for links_cal in (True, False):  # se o Telegram recusar tantos links, manda o calendário sem link
-                try:
-                    texto, botoes = mensagem_bonita(res, motivos, links_cal)
-                    avisos.mensagem(texto, botoes, silencioso=silencioso)
-                    print("Telegram: mensagem enviada" + ("" if links_cal else " (calendário sem links)")); enviado = True; break
-                except Exception as e:
-                    print(f"mensagem (links_cal={links_cal}) falhou: {e}")
-            if enviado:
-                continue
-        try:
-            _, html, _ = montar([(res, motivos)])
-            legenda, botoes = legenda_e_botoes(res, motivos)
-            print(avisos.telegram_foto(avisos.html_para_png(html), legenda, botoes, silencioso=silencioso))
-        except Exception as e:
-            print(f"imagem falhou ({e}); mandando em texto")
-            print(avisos.telegram(montar_telegram([(res, motivos)])))
 
 
 def enviar_app(avisar: list[tuple[dict, list[str]]]) -> None:
@@ -711,9 +600,6 @@ def main():
     if CFG_AV.get("app", True) is not False:
         try: enviar_app(avisar)
         except Exception as e: print("app falhou:", e)
-    if CFG_AV.get("telegram", CFG_AV.get("whatsapp", True)):
-        try: enviar_telegram(avisar)
-        except Exception as e: print("telegram falhou:", e)
 
 
 CFG_AV: dict = {}

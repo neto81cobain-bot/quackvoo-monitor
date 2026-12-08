@@ -6,23 +6,19 @@ on:
   workflow_dispatch:
     inputs:
       comando:
-        description: "Comando do Telegram (enviado pelo Worker da Cloudflare)"
-        required: false
-        default: ""
-      webhook:
-        description: "Endereço do Worker pra ligar os comandos rápidos"
+        description: "Pedido do app Quack Viagem (enviado pelo Worker da Cloudflare)"
         required: false
         default: ""
 
 # rodadas do relógio uma de cada vez (a que chegar enquanto outra roda espera; as repetidas são descartadas);
-# comandos do Telegram rodam na hora, cada um no seu grupo
+# pedidos do app rodam na hora, cada um no seu grupo
 concurrency:
-  group: ${{ (inputs.comando != '' || inputs.webhook != '') && format('cmd-{0}', github.run_id) || 'vigia-relogio' }}
+  group: ${{ inputs.comando != '' && format('cmd-{0}', github.run_id) || 'vigia-relogio' }}
   cancel-in-progress: false
 
 permissions:
   id-token: write   # prova pra Cloudflare que é este repositório (chave da SerpAPI)
-  contents: write   # salva as rotas mudadas por comando do Telegram
+  contents: write   # salva as rotas mudadas pelo app
   actions: write    # /agora e refazer a busca que o GitHub pulou
 
 jobs:
@@ -51,11 +47,9 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY || env.SERPAPI_KEY_CF }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}  # só pra desligar o bot uma vez; depois pode apagar o segredo
           GITHUB_TOKEN: ${{ github.token }}
           COMANDO: ${{ inputs.comando }}
-          WEBHOOK: ${{ inputs.webhook }}
         run: python vigia.py
       - name: Guardar o estado
         if: always()
@@ -69,6 +63,6 @@ jobs:
           git config user.email "quackvoo@users.noreply.github.com"
           git add rotas.yaml
           git diff --cached --quiet && exit 0
-          git commit -m "🤖 rotas alteradas pelo Telegram"
+          git commit -m "🤖 rotas alteradas pelo app"
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i*5)); done
           exit 1

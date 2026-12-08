@@ -1,7 +1,7 @@
 """
 QuackVoo Vigia 👀 — roda a cada ~15 min (GitHub Actions) e cuida do que não pode esperar a busca completa:
 
-  • comandos do Telegram (/status, /agora, /buscar, /comprei, /alvo, /pausar…)
+  • pedidos do app Quack Viagem (buscar agora, rota nova) — o bot do Telegram foi desligado
   • promoções dos blogs de passagem que falam dos seus destinos (grátis)
   • checagem rápida a cada 2 h só nos dias mais baratos (gasta pouco da Apify)
   • rede de segurança de 24 h depois que você compra (regra da ANAC)
@@ -33,15 +33,11 @@ AQUI = Path(__file__).parent
 HIST, VIGIA, ROTAS = AQUI / "dados" / "historico.json", AQUI / "dados" / "vigia.json", AQUI / "rotas.yaml"
 WF = AQUI / ".github" / "workflows" / "quackvoo.yml"
 APIFY, SERP = os.getenv("APIFY_TOKEN", ""), os.getenv("SERPAPI_KEY", "")
-CHAT = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 REPO, GH_TOKEN = os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GITHUB_TOKEN", "")
 BRT = timezone(timedelta(hours=-3))
 TUDO = "--tudo" in sys.argv
 AGORA = datetime.now(timezone.utc)
 HOJE = AGORA.astimezone(BRT).date()
-VERSAO_COMANDOS = 8
-NOME_BOT = "Xaropinho das viagens"
-WORKER = os.getenv("WORKER_URL", "https://quackvoo.quackvoo-neto.workers.dev")
 
 cfg = yaml.safe_load(ROTAS.read_text(encoding="utf-8")) or {}
 cfg.setdefault("rotas", []); cfg.setdefault("avisos", {})
@@ -63,22 +59,14 @@ def hora_br(s: str) -> str: return de_iso(s).astimezone(BRT).strftime("%d/%m %H:
 
 
 def enviar(texto, botoes=None, forte=False, app=None):
-    """Som só quando importa; de madrugada só promoção forte toca.
-    app="voo"|"barco"|"promo"|"sistema": é um aviso (não resposta de comando) e vai também pro app Quack Viagem."""
+    """Avisos vão só pro app Quack Viagem (o bot do Telegram foi desligado).
+    app="voo"|"barco"|"promo"|"sistema": é um aviso; sem app (resposta de comando antigo) não vai pra lugar nenhum."""
     if app and AV.get("app", True) is not False:
         try:
             r = app_quack.enviar([app_quack.html_para_aviso(texto, botoes, app)])
             if r: print("app:", r)
         except Exception as e:
             print("app falhou:", e)
-    if app and AV.get("telegram") is False:
-        return  # Telegram desligado: os avisos ficam só no app
-    urgente = texto.startswith("🛟") or "🔥" in texto
-    silencioso = not forte or (avisos.hora_silenciosa() and not urgente)
-    try:
-        avisos.mensagem(texto, botoes, silencioso=silencioso)
-    except Exception as e:
-        print("Telegram falhou:", e)
 
 
 def ativas():
@@ -352,8 +340,6 @@ Toque em /menu: tem botão pra tudo (avião, barco e lancha, promoções).
 /vigiarbarco Oriximiná Santarém · /barcos · /pararbarco 1
 /agenda — contatos de lanchas (WhatsApp)"""
 
-COMANDOS_MENU = [("menu", "Menu com botões"), ("status", "Preços de avião agora"), ("barco", "Barco/lancha: /barco Oriximiná Santarém"),
-                 ("promos", "Últimas promoções"), ("ajuda", "Comandos digitados")]
 
 
 def data_arg(s: str) -> str:
@@ -541,99 +527,12 @@ def cmd(texto: str) -> None:
         enviar(f"⚠️ {e}")
 
 
-def comandos():
-    if est.get("comandos_v") != VERSAO_COMANDOS:
-        try:
-            avisos.tg("setMyCommands", {"commands": [{"command": a, "description": b} for a, b in COMANDOS_MENU]})
-            for metodo, dados in (("setMyName", {"name": NOME_BOT}),
-                                  ("setMyShortDescription", {"short_description": "Passagem de avião, barco e lancha no Norte: aviso de queda de preço e promoção."}),
-                                  ("setMyDescription", {"description": "🐭 Xaropinho das viagens\nVigia passagens de avião e de barco/lancha (Yjara, Navegam) e promoções saindo do Norte. Toque em /menu."})):
-                try: avisos.tg(metodo, dados)
-                except Exception as e: print(metodo, e)
-            est["comandos_v"] = VERSAO_COMANDOS
-        except Exception as e:
-            print("menu de comandos:", e)
-    try:
-        r = avisos.tg("getUpdates", {"offset": est.get("tg_offset", 0), "timeout": 0, "allowed_updates": ["message"]})
-    except Exception as e:
-        if "409" in str(e): return  # o Worker da Cloudflare já recebe os comandos na hora
-        print("getUpdates:", e); return
-    for u in r.get("result", []):
-        est["tg_offset"] = u["update_id"] + 1
-        m = u.get("message") or {}
-        if str(m.get("chat", {}).get("id")) != CHAT:
-            continue  # só obedece ao seu chat
-        t = (m.get("text") or "").strip()
-        if t.startswith("/"):
-            print("comando:", t)
-            cmd(t)
-
-
 # ---------------------------------------------------------------- principal
-def ligar_webhook() -> bool:
-    """Chamado pelo /ligar do Worker: registra o endereço dele no Telegram (o token do bot está aqui)."""
-    url = os.getenv("WEBHOOK", "").strip()
-    if not url:
-        return False
-    if not re.fullmatch(r"https://[\w.-]+\.workers\.dev/telegram", url):
-        print("endereço de webhook recusado:", url); return True
-    try:
-        avisos.tg("setWebhook", {"url": url, "allowed_updates": ["message", "callback_query"]})
-        est["webhook"], est["webhook_v"] = url, 2
-        enviar("⚡ <b>Comandos rápidos ligados!</b> Agora respondo em ~1 min. Teste: /status")
-    except Exception as e:
-        print("setWebhook falhou:", e)
-    return True
-
-
-def anunciar_menu():
-    if est.get("menu_anunciado") == 1 or not est.get("worker_t"):
-        return
-    enviar("🐭 <b>Bot de cara nova!</b>\nAgora tem menu com botões: avião, 🚤 barco e lancha (resposta na hora, Yjara + Navegam), "
-           "📒 agenda de lanchas com WhatsApp e promoções.\n\nDica: é só escrever um trecho, tipo <code>Oriximiná Santarém</code>.",
-           [[("🏠 Abrir o menu", "m")]], forte=True)
-    est["menu_anunciado"] = 1
-
-
-def registrar_worker(forcar=False):
-    """Manda pro Worker da Cloudflare o token do bot e o resumo das configurações (pro menu responder na hora).
-    Prova que é este repositório com o token OIDC do GitHub; o Worker guarda num cofre (KV)."""
-    import hashlib
-    u, t = os.getenv("ACTIONS_ID_TOKEN_REQUEST_URL"), os.getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
-    if not (u and t and CHAT):
-        return
-    dados = {"bot": os.getenv("TELEGRAM_BOT_TOKEN", "").strip(), "chat": CHAT,
-             "rotas": [{k: r.get(k) for k in ("nome", "origem", "destino", "preco_alvo", "ativa", "pausada_ate", "ida_entre")} for r in cfg["rotas"]],
-             "barcos": cfg.get("barcos") or [], "agenda": cfg.get("agenda") or []}
-    marca = hashlib.sha256(json.dumps(dados, sort_keys=True, default=str).encode()).hexdigest()[:16]
-    if not forcar and est.get("worker_marca") == marca and minutos_desde("worker_t") < 360:
-        return
-    try:
-        jwt = requests.get(u + "&audience=quackvoo", headers={"Authorization": "bearer " + t}, timeout=20).json()["value"]
-        r = requests.post(WORKER + "/registrar", json=json.loads(json.dumps(dados, default=str)), headers={"Authorization": "Bearer " + jwt}, timeout=20)
-        if r.ok:
-            est["worker_marca"], est["worker_t"] = marca, iso(AGORA)
-        else:
-            print("registrar no worker:", r.status_code, r.text[:100])
-    except Exception as e:
-        print("registrar no worker:", e)
-
-
 def reativar_pausas():
     for i, r in enumerate(cfg["rotas"], 1):
         if r.get("pausada_ate") and str(r["pausada_ate"]) <= HOJE.isoformat():
             r.pop("pausada_ate"); salvar_rotas()
             enviar(f"▶️ A rota {i} ({r['nome']}) voltou a ser vigiada.")
-
-
-def atualizar_webhook():
-    """Inclui os toques nos botões (callback_query) no webhook já ligado."""
-    if est.get("webhook") and est.get("webhook_v") != 2:
-        try:
-            avisos.tg("setWebhook", {"url": est["webhook"], "allowed_updates": ["message", "callback_query"]})
-            est["webhook_v"] = 2
-        except Exception as e:
-            print("webhook v2:", e)
 
 
 def radar_norte():
@@ -903,7 +802,7 @@ def app_sincronizar():
 
 
 def comando_do_worker() -> bool:
-    """Comando que chegou pelo Worker da Cloudflare (resposta rápida). Só obedece ao seu chat."""
+    """Pedido do app Quack Viagem que chegou pelo Worker da Cloudflare ("Buscar agora" ou rota nova)."""
     bruto = os.getenv("COMANDO", "").strip()
     if not bruto:
         return False
@@ -911,9 +810,6 @@ def comando_do_worker() -> bool:
         d = json.loads(bruto)
     except ValueError:
         return True
-    if d.get("cq"):  # toque em botão: tira o "carregando" do botão
-        try: avisos.tg("answerCallbackQuery", {"callback_query_id": d["cq"], "text": "🐭 Feito!"})
-        except Exception: pass
     if d.get("app") and d.get("texto") == "/app":  # app Quack Viagem mandou um pedido: aplica na hora
         print("comando (app): aplicar pedidos")
         app_sincronizar()
@@ -922,30 +818,36 @@ def comando_do_worker() -> bool:
         print("comando (app):", d["texto"])
         cmd(d["texto"])
         return True
-    if str(d.get("chat")) == CHAT and str(d.get("texto", "")).startswith("/"):
-        print("comando (worker):", d["texto"])
-        cmd(d["texto"])
     return True
 
 
+def desligar_telegram():
+    """Uma vez só: o bot para de receber mensagens e some o menu (depois pode apagar os segredos TELEGRAM_*)."""
+    if est.get("telegram_off") or not os.getenv("TELEGRAM_BOT_TOKEN"):
+        return
+    for metodo in ("deleteWebhook", "deleteMyCommands"):
+        try: avisos.tg(metodo, {"drop_pending_updates": "true"} if metodo == "deleteWebhook" else {})
+        except Exception as e: print(metodo, e)
+    est["telegram_off"] = iso(AGORA)
+    print("bot do Telegram desligado")
+
+
 def main():
-    if not os.getenv("TELEGRAM_BOT_TOKEN"):
-        sys.exit("Falta TELEGRAM_BOT_TOKEN.")
-    if ligar_webhook() or comando_do_worker():  # rodada curta
+    if comando_do_worker():  # rodada curta (pedido do app)
         tarefas = []
     else:
-        tarefas = [("webhook", atualizar_webhook), ("comandos", comandos), ("pausas", reativar_pausas), ("saúde", saude),
+        tarefas = [("pausas", reativar_pausas), ("saúde", saude),
                    ("compras", vigiar_compras), ("promoções", vigiar_promos), ("checagem rápida", checagem_rapida),
-                   ("radar do norte", radar_norte), ("ofertas oficiais", ofertas_oficiais), ("barcos", vigiar_barcos), ("comandos", comandos),
+                   ("radar do norte", radar_norte), ("ofertas oficiais", ofertas_oficiais), ("barcos", vigiar_barcos),
                    ("rotas vencidas", pausar_vencidas), ("app Quack Viagem", app_sincronizar)]
-    for nome, tarefa in tarefas + [("worker", registrar_worker), ("anúncio", anunciar_menu)]:
+    for nome, tarefa in tarefas + [("telegram", desligar_telegram)]:
         try:
             tarefa()
         except Exception as e:
             print(f"{nome} falhou:", e)
     VIGIA.parent.mkdir(exist_ok=True)
     VIGIA.write_text(json.dumps(est, ensure_ascii=False, indent=1, default=str))
-    if mudou_rotas: print("rotas.yaml alterado por comando")
+    if mudou_rotas: print("rotas.yaml alterado pelo app")
 
 
 if __name__ == "__main__":
