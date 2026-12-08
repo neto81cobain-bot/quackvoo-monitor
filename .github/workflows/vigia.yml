@@ -47,7 +47,6 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY || env.SERPAPI_KEY_CF }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}  # só pra desligar o bot uma vez; depois pode apagar o segredo
           GITHUB_TOKEN: ${{ github.token }}
           COMANDO: ${{ inputs.comando }}
         run: python vigia.py
