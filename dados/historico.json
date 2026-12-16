@@ -250,6 +250,11 @@
     "t": "2026-12-16",
     "melhor": 1180,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-16",
+    "melhor": 1461,
+    "dia": "2027-08-28"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -259,7 +264,7 @@
    "visto": "2026-12-03"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-16T09:29:59+00:00",
+  "ultima_iso": "2026-12-16T13:46:31+00:00",
   "promo_avisada": 1450,
   "ultimo_voo": {
    "cia": "Gol",
@@ -639,7 +644,7 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-16T09:29:59+00:00",
+  "ultima": "2026-12-16T13:46:31+00:00",
   "custo_dias": 3,
   "erros": []
  },
