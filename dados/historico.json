@@ -245,6 +245,11 @@
     "t": "2026-12-16",
     "melhor": 1461,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-16",
+    "melhor": 1180,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -254,18 +259,26 @@
    "visto": "2026-12-03"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-16T06:30:11+00:00",
+  "ultima_iso": "2026-12-16T09:29:59+00:00",
   "promo_avisada": 1450,
   "ultimo_voo": {
    "cia": "Gol",
-   "saida": "2027-08-27 02:25",
-   "chegada": "2027-08-27 11:10",
-   "paradas": 1,
-   "preco": 1450,
+   "saida": "2027-08-27 11:30",
+   "chegada": "2027-08-28 11:10",
+   "paradas": 2,
+   "preco": 1180,
    "dia": "2027-08-27",
    "opcoes": [
     {
-     "preco": 1450,
+     "preco": 1180,
+     "cia": "Gol",
+     "saida": "11:30",
+     "chegada": "11:10",
+     "paradas": 2,
+     "duracao": 1420
+    },
+    {
+     "preco": 1461,
      "cia": "Gol",
      "saida": "02:25",
      "chegada": "11:10",
@@ -273,20 +286,12 @@
      "duracao": 525
     },
     {
-     "preco": 2366,
+     "preco": 2708,
      "cia": "Aerolineas Argentinas, Gol",
-     "saida": "11:30",
+     "saida": "01:30",
      "chegada": "01:10",
-     "paradas": 2,
-     "duracao": 820
-    },
-    {
-     "preco": 2744,
-     "cia": "Aerolineas Argentinas, LATAM",
-     "saida": "05:00",
-     "chegada": "01:10",
-     "paradas": 2,
-     "duracao": 1210
+     "paradas": 3,
+     "duracao": 1420
     }
    ]
   }
@@ -634,8 +639,8 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-16T06:30:11+00:00",
-  "custo_dias": 33,
+  "ultima": "2026-12-16T09:29:59+00:00",
+  "custo_dias": 3,
   "erros": []
  },
  "_fli": {
