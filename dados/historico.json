@@ -255,27 +255,32 @@
     "t": "2026-12-16",
     "melhor": 1461,
     "dia": "2027-08-28"
+   },
+   {
+    "t": "2026-12-16",
+    "melhor": 1038,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
   "recorde": {
-   "preco": 1120,
-   "dia": "2027-08-28",
-   "visto": "2026-12-03"
+   "preco": 1038,
+   "dia": "2027-08-27",
+   "visto": "2026-12-16"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-16T13:46:31+00:00",
-  "promo_avisada": 1450,
+  "ultima_iso": "2026-12-16T21:41:08+00:00",
+  "promo_avisada": 1038,
   "ultimo_voo": {
    "cia": "Gol",
    "saida": "2027-08-27 11:30",
    "chegada": "2027-08-28 11:10",
    "paradas": 2,
-   "preco": 1180,
+   "preco": 1038,
    "dia": "2027-08-27",
    "opcoes": [
     {
-     "preco": 1180,
+     "preco": 1038,
      "cia": "Gol",
      "saida": "11:30",
      "chegada": "11:10",
@@ -644,7 +649,7 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-16T13:46:31+00:00",
+  "ultima": "2026-12-16T21:41:08+00:00",
   "custo_dias": 3,
   "erros": []
  },
