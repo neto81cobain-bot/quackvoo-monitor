@@ -755,6 +755,8 @@ def app_sincronizar():
         try:
             feito = aplicar_pedido(p)
             print("app:", feito)
+            if not feito.startswith("rota não"):  # o app mostra "pedido enviado" até ver esta marca
+                est.setdefault("pedidos_aplicados", {})[str((p.get("rota") or {}).get("id") or "")] = int(time.time() * 1000)
             rr = p.get("rota") or {}
             nome_r = f"{rr.get('de', '')} → {rr.get('para', '')}"
             if p.get("acao") == "adicionar" and not feito.startswith("rota não"):
@@ -784,7 +786,12 @@ def app_sincronizar():
                           "periodo": f"{A.br(str(ida[0]))} a {A.br(str(ida[1]))}" if ida[0] else "", "volta": bool(r.get("noites")),
                           "alvo": r.get("preco_alvo"), "ultimo": ex[-1]["melhor"] if ex else None, "ativa": r.get("ativa") is not False,
                           # histórico curto pro gráfico do app: menor preço de cada busca completa (últimas 30)
-                          "hist": [{"t": e.get("t"), "p": e.get("melhor")} for e in ex[-30:] if e.get("melhor")],
+                          "hist": sorted([{"t": e.get("t"), "p": e.get("melhor")} for e in ex[-30:] if e.get("melhor")]
+                                 + [{"t": f.get("t"), "p": None, "falhou": True} for f in (hist.get(r["nome"], {}).get("falhas") or [])
+                                    if ex and str(f.get("t")) >= str(ex[0].get("t"))], key=lambda h: str(h.get("t"))),
+                          "veredito": app_quack.veredito(ex[-1]["melhor"] if ex else None,
+                                                         round(median([e["melhor"] for e in ex[-30:]])) if len(ex) >= 4 else None, r.get("preco_alvo")),
+                          "pedidoAplicadoEm": (est.get("pedidos_aplicados") or {}).get(r["nome"]),
                           # pro detalhe da rota no app: códigos, datas, melhor dia, recorde e o calendário da última busca
                           "origem": r["origem"], "destino": r["destino"], "noites": int(r.get("noites") or 0),
                           "ida_ini": str(ida[0]), "ida_fim": str(ida[1]), "dia": ex[-1].get("dia") if ex else None,
@@ -796,7 +803,9 @@ def app_sincronizar():
                           "cal": dict(list((hist.get(r["nome"], {}).get("ultimo_cal") or {}).items())[:62])})
     for b in cfg.get("barcos") or []:
         rotas_app.append({"id": f"barco:{b['de']}>{b['para']}", "tipo": "barco", "de": barcos.nome(b["de"]), "para": barcos.nome(b["para"]),
-                          "periodo": f"próximos {b.get('dias', 10)} dias", "ativa": b.get("ativo") is not False})
+                          "periodo": f"próximos {b.get('dias', 10)} dias", "ativa": b.get("ativo") is not False,
+                          "abertura_prevista": b.get("abertura_prevista") or None,
+                          "pedidoAplicadoEm": (est.get("pedidos_aplicados") or {}).get(f"barco:{b['de']}>{b['para']}")})
     if app_quack.mudou(est, "app_rotas_h", rotas_app):
         app_quack.enviar(rotas=rotas_app)
 

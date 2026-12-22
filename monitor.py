@@ -560,6 +560,7 @@ def main():
         else:
             print(f"⚠️  {r['nome']}: {'; '.join(res['erros'])}")
             erros_meta.append(f"{r['nome']}: {'; '.join(res['erros'])}")
+            h["falhas"] = (h.get("falhas", []) + [{"t": hoje.isoformat()}])[-20:]  # o app marca a busca que falhou no gráfico
         for e in res.get("erros", []):
             if "melhor" in res:
                 print("   ⚠️", e)
@@ -579,7 +580,8 @@ def main():
             resumo = [{"nome": r["nome"].replace("->", "→"), "preco": (hist.get(r["nome"], {}).get("execucoes") or [{}])[-1].get("melhor"),
                        "dia": (hist.get(r["nome"], {}).get("execucoes") or [{}])[-1].get("dia")} for r in CFG_ROTAS if r.get("ativa") is not False]
             print("app status:", app_quack.enviar(status={"busca_at": hist["_meta"]["ultima"], "proximas": ["10:07", "18:07"],
-                                                          "ok": not erros_meta, "erros": erros_meta[:3], "rotas": resumo}))
+                                                          "ok": not erros_meta, "erros": erros_meta[:3], "rotas": resumo,
+                                                          "proxima_em": app_quack.proxima_busca(), "erro_curto": app_quack.ERRO_CURTO if erros_meta else None}))
         except Exception as e:
             print("app status falhou:", e)
 

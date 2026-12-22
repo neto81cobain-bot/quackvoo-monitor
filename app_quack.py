@@ -52,11 +52,68 @@ def _req(path, data=None):
         return None
 
 
+FEED_VERSAO = 2  # contrato do feed: o app (src/services/feed.js) lê esta versão e aceita as antigas
+VEREDITOS = ("forte", "bom", "normal", "caro")
+
+
+def veredito(preco, normal, alvo=None):
+    """forte: >=25% abaixo do normal ou dentro do alvo · bom: >=10% · normal · caro: acima do normal. Mesma regra do app."""
+    if not preco or preco <= 0:
+        return None
+    if alvo and preco <= alvo:
+        return "forte"
+    if not normal or normal <= 0:
+        return None
+    d = round((1 - preco / normal) * 100)
+    if d >= 25: return "forte"
+    if d >= 10: return "bom"
+    return "caro" if preco > normal * 1.05 else "normal"
+
+
+def proxima_busca(agora=None, horas=("10:07", "18:07")):
+    """Próxima busca automática (horário de Brasília, UTC-3), em ISO UTC."""
+    from datetime import datetime, timedelta, timezone
+    agora = agora or datetime.now(timezone.utc)
+    br = agora - timedelta(hours=3)
+    for dia in (0, 1):
+        for h in horas:
+            hh, mm = map(int, h.split(":"))
+            c = (br + timedelta(days=dia)).replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if c > br:
+                return (c + timedelta(hours=3)).replace(tzinfo=timezone.utc).isoformat(timespec="seconds")
+
+
+ERRO_CURTO = "o Google Voos não respondeu"
+
+
+def validar_feed(corpo: dict) -> list:
+    """Confere o que vai para o app. Devolve a lista de problemas (vazia = ok). Usado nos testes e antes de enviar."""
+    erros = []
+    st = corpo.get("status")
+    if st is not None:
+        if st.get("versao") != FEED_VERSAO: erros.append("status.versao")
+        if st.get("ok") is False and not st.get("erro_curto"): erros.append("status.erro_curto")
+        if not st.get("pausado") and not st.get("proxima_em"): erros.append("status.proxima_em")
+    for i, r in enumerate(corpo.get("rotas") or []):
+        if not r.get("id"): erros.append(f"rotas[{i}].id")
+        if r.get("veredito") not in (None, *VEREDITOS): erros.append(f"rotas[{i}].veredito")
+        for h in r.get("hist") or []:
+            if h.get("p") is None and not h.get("falhou"): erros.append(f"rotas[{i}].hist sem preço e sem falhou")
+    for i, a in enumerate(corpo.get("avisos") or []):
+        if a.get("veredito") not in (None, *VEREDITOS): erros.append(f"avisos[{i}].veredito")
+        if a.get("tipo") in ("voo", "barco") and a.get("rota") and not a.get("rotaId"): erros.append(f"avisos[{i}].rotaId")
+    return erros
+
+
 def aviso(titulo, texto="", *, tipo="voo", preco=None, antes=None, de="", para="", data="", volta="", hora="",
           empresa="", link="", id=None, **extra):
     """Monta um aviso no formato que o app entende. tipo: voo | barco | promo | sistema.
     extra (opcional, o app usa quando tem): rota, motivo, selos[], normal, desconto, conselho, paradas,
     chegada, ofertas[{de, para, preco, normal, dia, cia, direto, link}]."""
+    if preco and extra.get("normal") and "veredito" not in extra:
+        extra["veredito"] = veredito(preco, extra["normal"])
+    if extra.get("rota") and "rotaId" not in extra:
+        extra["rotaId"] = extra["rota"]  # o app abre direto na rota quando a pessoa toca no aviso
     a = {"tipo": tipo, "titulo": titulo, "texto": texto, "preco": preco, "antes": antes, "de": de, "para": para,
          "data": data, "volta": volta, "hora": hora, "empresa": empresa, "link": link, **extra}
     if id:
@@ -73,7 +130,9 @@ def enviar(avisos=(), rotas=None, barcos=None, status=None):
     if barcos is not None:
         corpo["barcos"] = barcos
     if status is not None:
-        corpo["status"] = status  # {"busca_at": ISO, "proximas": ["10:07", "18:07"], "ok": bool}
+        corpo["status"] = {"versao": FEED_VERSAO, **status}  # {"busca_at", "proxima_em", "ok", "erro_curto", "pausado"}
+    for problema in validar_feed(corpo):
+        print("feed fora do contrato:", problema)
     if not corpo["avisos"] and rotas is None and barcos is None and status is None:
         return None
     return _req("/v1/xaro/push", corpo)
