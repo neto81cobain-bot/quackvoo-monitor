@@ -471,7 +471,7 @@ def enviar_app(avisar: list[tuple[dict, list[str]]]) -> None:
             de=aeroportos.nome(r.get("origem", "")) if r else "", para=aeroportos.nome(r.get("destino", "")) if r else "",
             data=m["dia"], volta=A.mais(m["dia"], res["noites"]) if res.get("noites") else "", hora=(voo.get("saida") or "")[-5:],
             empresa=voo.get("cia", ""), link=m.get("url", ""), id=f"{res['nome']}|{m['dia']}|{int(m['preco'])}",
-            rota=res["nome"], motivo=motivo, selos=selos[:3], normal=round(v["tipico"]) if v.get("tipico") else None,
+            rota=res["nome"], origem=(r or {}).get("origem"), destino=(r or {}).get("destino"), motivo=motivo, selos=selos[:3], normal=round(v["tipico"]) if v.get("tipico") else None,
             desconto=round(v["desconto"], 3) if v.get("desconto") else None, conselho=v.get("conselho") or None,
             paradas=voo.get("paradas"), chegada=(voo.get("chegada") or "")[-5:] or None))
     if lista:
