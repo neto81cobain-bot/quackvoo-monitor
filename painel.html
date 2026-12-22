@@ -6,8 +6,8 @@
 <title>QuackVoo Painel</title>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:#F7F5EF;--s1:#FFFFFF;--s2:#EFE9D6;--bd:rgba(32,40,39,.14);--tx:#202827;--mu:#5C6764;--ac:#315C50;--on-ac:#FFFFFF;--ok:#0F7A4C;--ok-t:#0F7A4C;--warn:#A35A00;--bad:#CC2B30;--ok-bg:rgba(15,122,76,.10);--bad-bg:rgba(204,43,48,.10);--glow:var(--bg)}
-@media (prefers-color-scheme:dark){:root{--bg:#0D1513;--s1:#16211E;--s2:#1F2C28;--bd:rgba(200,225,215,.14);--tx:#F3F5F1;--mu:#9AA8A2;--ac:#8FD0B8;--on-ac:#0D1513;--ok:#34D399;--ok-t:#5EEAB0;--warn:#FBBF6A;--bad:#FF8A85;--ok-bg:rgba(52,211,153,.14);--bad-bg:rgba(255,138,133,.14)}}
+:root{color-scheme:light dark;--bg:#FFF6E9;--s1:#FFFDF8;--s2:#F1E4CC;--bd:rgba(30,42,50,.14);--tx:#1E2A32;--mu:#52606A;--ac:#14506B;--act:#C2431B;--on-act:#FFFFFF;--rota:#C2431B;--on-ac:#FFFFFF;--ok:#1B6B4A;--ok-t:#1B6B4A;--warn:#8A5A00;--bad:#B3261E;--ok-bg:rgba(27,107,74,.10);--bad-bg:rgba(179,38,30,.10);--glow:var(--bg)}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1D2A;--s1:#132A3A;--s2:#1D3A4C;--bd:rgba(244,237,226,.16);--tx:#F4EDE2;--mu:#A9B8C2;--ac:#8CC8E6;--act:#FF8A5C;--on-act:#2B1209;--rota:#FF9A66;--on-ac:#0B1D2A;--ok:#7ED3B2;--ok-t:#7ED3B2;--warn:#F6D58A;--bad:#FF8A85;--ok-bg:rgba(126,211,178,.14);--bad-bg:rgba(255,138,133,.14)}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:120px;overflow-x:clip}
 .wrap{max-width:920px;margin:0 auto;padding:16px}
@@ -23,7 +23,7 @@ input,select{width:100%;background:var(--s2);color:var(--tx);border:1px solid va
 input:focus,select:focus{border-color:var(--ac)}
 button{font:inherit;cursor:pointer}
 .btn{text-decoration:none;border:1px solid transparent;border-radius:11px;padding:11px 14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
-.pri{background:var(--ac);color:var(--on-ac)}.go{background:var(--ok);color:var(--on-ac)}
+.pri{background:var(--act);color:var(--on-act)}.go{background:var(--act);color:var(--on-act)}.rota{display:block;width:100%;height:44px;margin:4px 0}.logo{display:flex;align-items:center;gap:12px}
 .gh{background:var(--s2);color:var(--tx);border-color:var(--bd)}
 .dang{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
 .sm{min-height:36px;padding:6px 10px;font-size:.85rem;border-radius:9px}
@@ -67,9 +67,10 @@ textarea{width:100%;min-height:220px;background:var(--s2);color:var(--tx);border
 <body>
 <div class="wrap">
   <header>
-    <h1>QuackVoo Painel 🦆<small>Rotas, datas, escalas e avisos do monitor</small></h1>
+    <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 500" width="96" height="114" role="img" aria-label="Xaropinho, o rato que vigia os preços"><g stroke="#2A2A2A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M296 412 C 380 424, 408 362, 374 320 C 352 294, 318 310, 334 336" fill="none" stroke="#2A2A2A" stroke-width="24"/><path d="M296 412 C 380 424, 408 362, 374 320 C 352 294, 318 310, 334 336" fill="none" stroke="#F6B9C2" stroke-width="10"/><circle cx="118" cy="108" r="62" fill="#ECEFF3"/><circle cx="118" cy="108" r="36" fill="#F6B9C2" stroke="none"/><circle cx="302" cy="108" r="62" fill="#ECEFF3"/><circle cx="302" cy="108" r="36" fill="#F6B9C2" stroke="none"/><path d="M110 300 C 92 380, 128 452, 210 452 C 292 452, 328 380, 310 300 Z" fill="#FFFFFF"/><path d="M150 330 C 140 390, 166 438, 210 438 C 254 438, 280 390, 270 330 C 248 350, 172 350, 150 330 Z" fill="#F2EDE4" stroke="none"/><path d="M124 318 C 108 388, 134 440, 182 448 L 196 322 Z" fill="#FFC24B"/><path d="M296 318 C 312 388, 286 440, 238 448 L 224 322 Z" fill="#FFC24B"/><circle cx="204" cy="424" r="5" fill="#2A2A2A" stroke="none"/><circle cx="216" cy="424" r="5" fill="#2A2A2A" stroke="none"/><path d="M210 96 C 300 96, 344 160, 336 230 C 330 290, 280 324, 210 324 C 140 324, 90 290, 84 230 C 76 160, 120 96, 210 96 Z" fill="#FFFFFF"/><ellipse cx="210" cy="266" rx="54" ry="36" fill="#F7F4EE" stroke="none"/><ellipse cx="166" cy="208" rx="17" ry="22" fill="#2A2A2A" stroke="none"/><ellipse cx="254" cy="208" rx="17" ry="22" fill="#2A2A2A" stroke="none"/><circle cx="172" cy="200" r="6" fill="#fff" stroke="none"/><circle cx="260" cy="200" r="6" fill="#fff" stroke="none"/><path d="M146 172 Q 166 162 184 170" fill="none" stroke-width="8"/><path d="M236 170 Q 254 162 274 172" fill="none" stroke-width="8"/><ellipse cx="124" cy="252" rx="20" ry="12" fill="#F7A9B4" stroke="none" opacity="0.85"/><ellipse cx="296" cy="252" rx="20" ry="12" fill="#F7A9B4" stroke="none" opacity="0.85"/><ellipse cx="210" cy="246" rx="16" ry="11" fill="#F08A9A"/><path d="M210 258 L210 272 M210 272 Q 198 284 188 276 M210 272 Q 222 284 232 276" fill="none" stroke-width="7"/><path d="M150 262 L104 254 M150 274 L106 282 M270 262 L316 254 M270 274 L314 282" fill="none" stroke-width="5"/><rect x="200" y="280" width="20" height="16" rx="3" fill="#FFFFFF" stroke-width="5"/><path d="M132 356 C 150 380, 180 384, 196 372" fill="none"/><path d="M288 356 C 270 380, 240 384, 224 372" fill="none"/><g transform="rotate(-8 210 384)"><path d="M170 360 H 244 L 262 384 L 244 408 H 170 Z" fill="#FFFDF8"/><circle cx="248" cy="384" r="6" fill="#fff" stroke-width="5"/><text x="204" y="396" font-weight="900" font-size="32" fill="#2A2A2A" stroke="none" text-anchor="middle">R$</text></g><ellipse cx="166" cy="456" rx="30" ry="14" fill="#F6B9C2"/><ellipse cx="254" cy="456" rx="30" ry="14" fill="#F6B9C2"/></g></svg><h1>QuackVoo Painel<small>Rotas, datas, escalas e avisos do monitor</small></h1></div>
     <span class="badge" id="badge">desconectado</span>
   </header>
+  <svg class="rota" viewBox="0 0 320 44" preserveAspectRatio="none" role="img" aria-label="Rota pontilhada do monitor"><path d="M6 36 C 90 4, 220 4, 312 30" fill="none" stroke="var(--rota)" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round"/><circle cx="6" cy="36" r="5" fill="none" stroke="var(--rota)" stroke-width="2"/><circle cx="312" cy="30" r="5" fill="var(--rota)"/></svg>
   <div id="msg"></div>
 
   <section class="card" id="conexao" hidden>

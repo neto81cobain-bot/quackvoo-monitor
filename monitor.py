@@ -230,7 +230,7 @@ def montar(res_avisar: list[tuple[dict, list[str]]]) -> tuple[str, str, str]:
             continue
         m, per = r["melhor"], r.get("periodo")
         tipo = f"ida e volta, {r['noites']} noites" if r["noites"] else "só ida"
-        txt += [f"✈️ *{r['nome']}* ({tipo})", *[f"• {x}" for x in motivos],
+        txt += [f"✈️ *{r['nome']}* ({tipo})", f"{r['origem']} ·····› {r['destino']}", *[f"• {x}" for x in motivos],
                 f"Mais barato: {A.reais(m['preco'])} saindo {A.br(m['dia'])}"]
         if per: txt.append(f"Melhor semana: {A.br(per['inicio'])} a {A.br(per['fim'])} (média {A.reais(per['media'])})")
         sem = sorted(r.get("semana", []), key=lambda x: x[1])
@@ -246,7 +246,7 @@ def montar(res_avisar: list[tuple[dict, list[str]]]) -> tuple[str, str, str]:
         hh = HIST_ATUAL.get(r["nome"], {})
         fer = I.feriados_no_periodo(min(r["calendario"]), max(r["calendario"]))
         v = r.get("veredito")
-        cores = {"promo": ("#FEF2F2", "#B91C1C"), "bom": ("#F0FDF4", "#15803D"), "normal": ("#F9FAFB", "#374151"), "caro": ("#FFF7ED", "#C2410C")}
+        cores = {"promo": ("#FBE4D8", "#C2431B"), "bom": ("#E1F1E8", "#1B6B4A"), "normal": ("#F1E4CC", "#1E2A32"), "caro": ("#FBE4D8", "#9E3513")}  # mesmas cores do app
         ver_html = ""
         if v:
             fundo, cor = cores[v["nivel"]]
@@ -283,7 +283,8 @@ def montar(res_avisar: list[tuple[dict, list[str]]]) -> tuple[str, str, str]:
 <div style="border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin:14px 0">
  <div style="font-size:18px;font-weight:700">✈️ {r['nome']} <span style="font-weight:400;color:#666;font-size:13px">· {tipo} · {r['adultos']} adulto(s)</span></div>
  <div style="margin:8px 0;color:#374151">{'<br>'.join(motivos)}</div>
- <div style="font-size:28px;font-weight:800;color:#16A34A">{A.reais(m['preco'])}</div>
+ <div style="font-size:28px;font-weight:800;color:#1B6B4A;font-variant-numeric:tabular-nums">{A.reais(m['preco'])}</div>
+ <div style="color:#C2431B;letter-spacing:3px;font-size:14px">{r['origem']} ·····› {r['destino']}</div>
  <div>saindo <b>{A.br(m['dia'])}</b> · <a href="{m['url']}">abrir no Google Voos</a></div>
  {voo_html}
  {ver_html}
