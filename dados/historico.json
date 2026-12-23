@@ -424,7 +424,12 @@
    "2027-08-27": 1435,
    "2027-08-28": 1435,
    "2027-08-29": 1435
-  }
+  },
+  "falhas": [
+   {
+    "t": "2026-12-23"
+   }
+  ]
  },
  "Santarém → Belém": {
   "execucoes": [
@@ -769,10 +774,11 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-23T01:20:59+00:00",
+  "ultima": "2026-12-23T13:51:24+00:00",
   "custo_dias": 33,
   "erros": [
-   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela."
+   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela.",
+   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
   ]
  },
  "_fli": {
@@ -1009,6 +1015,9 @@
    ]
   },
   "falhas": [
+   {
+    "t": "2026-12-23"
+   },
    {
     "t": "2026-12-23"
    }
