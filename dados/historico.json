@@ -370,6 +370,11 @@
     "t": "2026-12-22",
     "melhor": 1435,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-23",
+    "melhor": 1435,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -379,7 +384,7 @@
    "visto": "2026-12-16"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-22T21:46:15+00:00",
+  "ultima_iso": "2026-12-23T01:20:59+00:00",
   "promo_avisada": 1437,
   "ultimo_voo": {
    "cia": "Gol",
@@ -764,9 +769,11 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-22T21:46:15+00:00",
-  "custo_dias": 3,
-  "erros": []
+  "ultima": "2026-12-23T01:20:59+00:00",
+  "custo_dias": 33,
+  "erros": [
+   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela."
+  ]
  },
  "_fli": {
   "MAO>GRU": 1.0,
@@ -1000,6 +1007,11 @@
      "duracao": 1842
     }
    ]
-  }
+  },
+  "falhas": [
+   {
+    "t": "2026-12-23"
+   }
+  ]
  }
 }
