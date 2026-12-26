@@ -405,6 +405,11 @@
     "t": "2026-12-25",
     "melhor": 1436,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-26",
+    "melhor": 1436,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -414,7 +419,7 @@
    "visto": "2026-12-16"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-25T19:20:40+00:00",
+  "ultima_iso": "2026-12-26T01:10:27+00:00",
   "promo_avisada": 1437,
   "ultimo_voo": {
    "cia": "Gol",
@@ -816,10 +821,10 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-25T21:48:58+00:00",
-  "custo_dias": 3,
+  "ultima": "2026-12-26T01:10:27+00:00",
+  "custo_dias": 33,
   "erros": [
-   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
+   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela."
   ]
  },
  "_fli": {
@@ -1085,6 +1090,9 @@
    },
    {
     "t": "2026-12-25"
+   },
+   {
+    "t": "2026-12-26"
    }
   ]
  }
