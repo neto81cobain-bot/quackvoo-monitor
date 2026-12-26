@@ -410,6 +410,11 @@
     "t": "2026-12-26",
     "melhor": 1436,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-26",
+    "melhor": 1436,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -419,7 +424,7 @@
    "visto": "2026-12-16"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-26T01:10:27+00:00",
+  "ultima_iso": "2026-12-26T21:47:07+00:00",
   "promo_avisada": 1437,
   "ultimo_voo": {
    "cia": "Gol",
@@ -827,12 +832,9 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-26T18:06:43+00:00",
+  "ultima": "2026-12-26T21:47:07+00:00",
   "custo_dias": 33,
-  "erros": [
-   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela.",
-   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
-  ]
+  "erros": []
  },
  "_fli": {
   "MAO>GRU": 1.0,
@@ -1018,6 +1020,11 @@
     "t": "2026-12-25",
     "melhor": 6223,
     "dia": "2027-06-02"
+   },
+   {
+    "t": "2026-12-26",
+    "melhor": 6223,
+    "dia": "2027-06-02"
    }
   ],
   "assinatura": "STM>YUL|n0|a1",
@@ -1042,11 +1049,11 @@
    "2027-06-21": 6258,
    "2027-06-23": 6258,
    "2027-06-25": 7813,
-   "2027-06-27": 6628,
+   "2027-06-27": 7813,
    "2027-06-28": 6258,
-   "2027-06-30": 6258
+   "2027-06-30": 6259
   },
-  "ultima_iso": "2026-12-25T19:20:31+00:00",
+  "ultima_iso": "2026-12-26T21:46:58+00:00",
   "promo_avisada": 6201,
   "ultimo_voo": {
    "cia": "Air Canada, Avianca, Gol",
