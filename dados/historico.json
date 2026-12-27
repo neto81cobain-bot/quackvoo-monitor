@@ -415,6 +415,11 @@
     "t": "2026-12-26",
     "melhor": 1436,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-27",
+    "melhor": 1436,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -424,18 +429,18 @@
    "visto": "2026-12-16"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-26T21:47:07+00:00",
-  "promo_avisada": 1437,
+  "ultima_iso": "2026-12-27T00:42:22+00:00",
+  "promo_avisada": 1436,
   "ultimo_voo": {
    "cia": "Gol",
    "saida": "2027-08-27 02:25",
    "chegada": "2027-08-27 11:10",
    "paradas": 1,
-   "preco": 1437,
+   "preco": 1436,
    "dia": "2027-08-27",
    "opcoes": [
     {
-     "preco": 1437,
+     "preco": 1436,
      "cia": "Gol",
      "saida": "02:25",
      "chegada": "11:10",
@@ -443,7 +448,7 @@
      "duracao": 525
     },
     {
-     "preco": 2717,
+     "preco": 2716,
      "cia": "Aerolineas Argentinas, LATAM",
      "saida": "01:40",
      "chegada": "01:10",
@@ -451,7 +456,7 @@
      "duracao": 1410
     },
     {
-     "preco": 2717,
+     "preco": 2716,
      "cia": "Aerolineas Argentinas, LATAM",
      "saida": "01:40",
      "chegada": "01:10",
@@ -832,9 +837,11 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-26T21:47:07+00:00",
+  "ultima": "2026-12-27T00:42:22+00:00",
   "custo_dias": 33,
-  "erros": []
+  "erros": [
+   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela."
+  ]
  },
  "_fli": {
   "MAO>GRU": 1.0,
@@ -1113,6 +1120,9 @@
    },
    {
     "t": "2026-12-26"
+   },
+   {
+    "t": "2026-12-27"
    }
   ]
  }
