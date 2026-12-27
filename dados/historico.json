@@ -420,6 +420,11 @@
     "t": "2026-12-27",
     "melhor": 1436,
     "dia": "2027-08-27"
+   },
+   {
+    "t": "2026-12-27",
+    "melhor": 1436,
+    "dia": "2027-08-27"
    }
   ],
   "assinatura": "MAO>VVI|n0|a1",
@@ -429,7 +434,7 @@
    "visto": "2026-12-16"
   },
   "avisou_alvo": false,
-  "ultima_iso": "2026-12-27T00:42:22+00:00",
+  "ultima_iso": "2026-12-27T21:50:07+00:00",
   "promo_avisada": 1436,
   "ultimo_voo": {
    "cia": "Gol",
@@ -843,12 +848,9 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-27T18:33:31+00:00",
+  "ultima": "2026-12-27T21:50:07+00:00",
   "custo_dias": 33,
-  "erros": [
-   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela.",
-   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
-  ]
+  "erros": []
  },
  "_fli": {
   "MAO>GRU": 1.0,
@@ -1039,6 +1041,11 @@
     "t": "2026-12-26",
     "melhor": 6223,
     "dia": "2027-06-02"
+   },
+   {
+    "t": "2026-12-27",
+    "melhor": 6223,
+    "dia": "2027-06-02"
    }
   ],
   "assinatura": "STM>YUL|n0|a1",
@@ -1067,34 +1074,34 @@
    "2027-06-28": 6258,
    "2027-06-30": 6259
   },
-  "ultima_iso": "2026-12-26T21:46:58+00:00",
-  "promo_avisada": 6201,
+  "ultima_iso": "2026-12-27T21:47:42+00:00",
+  "promo_avisada": 6223,
   "ultimo_voo": {
-   "cia": "Air Canada, Avianca, Gol",
-   "saida": "2027-06-04 14:35",
-   "chegada": "2027-06-06 00:21",
-   "paradas": 4,
-   "preco": 6245,
-   "dia": "2027-06-04",
+   "cia": "Avianca, Gol",
+   "saida": "2027-06-02 14:20",
+   "chegada": "2027-06-03 21:35",
+   "paradas": 2,
+   "preco": 6258,
+   "dia": "2027-06-02",
    "opcoes": [
     {
-     "preco": 6245,
-     "cia": "Air Canada, Avianca, Gol",
-     "saida": "14:35",
-     "chegada": "00:21",
-     "paradas": 4,
-     "duracao": 2086
+     "preco": 6258,
+     "cia": "Avianca, Gol",
+     "saida": "14:20",
+     "chegada": "21:35",
+     "paradas": 2,
+     "duracao": 1935
     },
     {
-     "preco": 7298,
-     "cia": "Air Canada, Avianca, Gol",
+     "preco": 6791,
+     "cia": "Avianca, Gol, United",
      "saida": "14:35",
-     "chegada": "21:58",
+     "chegada": "00:14",
      "paradas": 3,
-     "duracao": 1943
+     "duracao": 2079
     },
     {
-     "preco": 7507,
+     "preco": 7535,
      "cia": "Air Canada, Avianca, Gol",
      "saida": "14:35",
      "chegada": "20:17",
