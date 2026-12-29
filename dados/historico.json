@@ -520,6 +520,9 @@
    },
    {
     "t": "2026-12-28"
+   },
+   {
+    "t": "2026-12-29"
    }
   ]
  },
@@ -866,9 +869,12 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2026-12-28T23:22:22+00:00",
-  "custo_dias": 3,
-  "erros": []
+  "ultima": "2026-12-29T03:43:47+00:00",
+  "custo_dias": 33,
+  "erros": [
+   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela.",
+   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
+  ]
  },
  "_fli": {
   "MAO>GRU": 1.0,
@@ -1172,6 +1178,9 @@
    },
    {
     "t": "2026-12-28"
+   },
+   {
+    "t": "2026-12-29"
    }
   ]
  }
