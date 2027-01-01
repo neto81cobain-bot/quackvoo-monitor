@@ -578,6 +578,9 @@
    },
    {
     "t": "2026-12-31"
+   },
+   {
+    "t": "2027-01-01"
    }
   ]
  },
@@ -924,9 +927,11 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2027-01-01T13:47:04+00:00",
+  "ultima": "2027-01-01T20:52:35+00:00",
   "custo_dias": 3,
-  "erros": []
+  "erros": [
+   "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
+  ]
  },
  "_fli": {
   "MAO>GRU": 1.0,
