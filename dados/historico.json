@@ -584,6 +584,9 @@
    },
    {
     "t": "2027-01-01"
+   },
+   {
+    "t": "2027-01-02"
    }
   ]
  },
@@ -930,9 +933,10 @@
   "promo_avisada": 1120
  },
  "_meta": {
-  "ultima": "2027-01-01T21:53:22+00:00",
-  "custo_dias": 3,
+  "ultima": "2027-01-02T02:03:53+00:00",
+  "custo_dias": 33,
   "erros": [
+   "Santarém → Montreal: O Google não mostrou preços pra essa rota/janela.",
    "Manaus → Santa Cruz de la Sierra: O Google não mostrou preços pra essa rota/janela."
   ]
  },
@@ -1267,6 +1271,9 @@
    },
    {
     "t": "2026-12-31"
+   },
+   {
+    "t": "2027-01-02"
    }
   ]
  }
